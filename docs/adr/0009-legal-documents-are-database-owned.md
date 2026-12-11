@@ -17,3 +17,11 @@ Terms and conditions, and the legal texts beside them, are rows in `legal_docume
 - `UserOrder.termsSnapshot` keeps storing the full accepted text *and* gains the version id. The text stays because an order must remain readable if the row is ever deleted; the id is what makes "which version" answerable without string comparison.
 - The `kind` enum ships with `terms` alone in use. Privacy and returns are enabled by the model at no cost, but nothing renders them until someone builds the pages.
 - The body is Markdown, not HTML. It renders through a Markdown component rather than `dangerouslySetInnerHTML`, and it stays legible in the raw snapshot the order keeps.
+
+## Amendment — 2026-12-11: settings are placeholders, not text
+
+The terms name the weekly closing, the delivery lead time and the transfer discount, and those are admin settings that change without a new legal version (QA #133, #137). The body therefore carries placeholders — `{cierre}`, `{plazo_entrega}`, `{descuento_transferencia}` — resolved from the settings each time the text is shown. The alternative, writing the values into the text, was rejected: every change to the closing would need a new published version, and a forgotten one leaves the terms contradicting the countdown.
+
+- The order snapshot stores the text **already resolved**, so what a customer agreed to never moves when a setting changes later.
+- The public page now depends on three sources: the active version and the two settings. It must revalidate when any of them is saved, not only on publish, or render on request.
+- An unknown placeholder is refused when the version is saved, never shown raw to a customer.
