@@ -132,6 +132,15 @@ vi.mock("../payments/mercadopago/mercadopago-preference.service", () => ({
 	recoverMercadoPagoPreference: vi.fn(),
 }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutCart: vi.fn() }));
+vi.mock("../legal/legal-document.service", () => ({
+	getActiveLegalDocument: vi.fn(async () => ({
+		id: 7,
+		kind: "terms",
+		version: 2,
+		publishedAt: new Date("2026-12-11T15:00:00.000Z"),
+		text: "Términos.",
+	})),
+}));
 
 let checkoutService: typeof import("./checkout.service");
 

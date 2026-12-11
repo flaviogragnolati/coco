@@ -17,6 +17,7 @@ import {
 	PackageSearchIcon,
 	RotateCcwIcon,
 	RouteIcon,
+	ScaleIcon,
 	ScrollTextIcon,
 	ShapesIcon,
 	ShoppingBagIcon,
@@ -118,6 +119,11 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Cierre semanal",
 				href: "/admin/weekly-closing",
 				icon: CalendarClockIcon,
+			},
+			{
+				title: "Términos y condiciones",
+				href: "/admin/legal",
+				icon: ScaleIcon,
 			},
 			{
 				title: "Transportistas",

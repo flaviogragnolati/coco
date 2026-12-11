@@ -43,6 +43,8 @@ model User {
 
   favorites Favorite[]
 
+  legalDocuments LegalDocument[]
+
   @@unique([email])
   @@map("user")
 }
@@ -722,6 +724,8 @@ model UserOrder {
   shippingAddressSnapshot Json?           @db.JsonB
   termsSnapshot           Json?           @db.JsonB
   acceptedTermsAt         DateTime?
+  // The legal version accepted (ADR 0009). Null on orders confirmed before it existed.
+  termsDocumentId         Int?
   // The customer's delivery preference (ADR 0011). Null on orders paid before it existed.
   deliveryPreference      DeliveryMode?
   pickupPointId           Int?
@@ -730,18 +734,50 @@ model UserOrder {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
-  cart         Cart              @relation(fields: [cartId], references: [id], onDelete: Restrict)
-  pickupPoint  PickupPoint?      @relation(fields: [pickupPointId], references: [id], onDelete: Restrict)
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  cart            Cart                    @relation(fields: [cartId], references: [id], onDelete: Restrict)
+  pickupPoint     PickupPoint?            @relation(fields: [pickupPointId], references: [id], onDelete: Restrict)
+  termsDocument   LegalDocument?          @relation(fields: [termsDocumentId], references: [id], onDelete: Restrict)
   emailDeliveries CustomerEmailDelivery[]
-  items        UserOrderItem[]
-  transactions UserTransaction[]
+  items           UserOrderItem[]
+  transactions    UserTransaction[]
 
   @@index([userId])
   @@index([cartId])
   @@index([userId, status])
   @@index([pickupPointId])
+  @@index([termsDocumentId])
   @@map("user_order")
+}
+
+enum LegalDocumentKind {
+  terms
+  privacy
+  returns
+}
+
+// A version of a legal text (ADR 0009). A draft is inactive without
+// `publishedAt`; publishing deactivates the kind's active version and stamps
+// this one. At most one active version per kind, enforced by a partial unique
+// index in the migration (Prisma cannot declare it). The body is Markdown with
+// placeholders resolved from the settings each time it is shown.
+model LegalDocument {
+  id          Int               @id @default(autoincrement())
+  kind        LegalDocumentKind
+  version     Int
+  body        String            @db.Text
+  active      Boolean           @default(false)
+  publishedAt DateTime?
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @default(now()) @updatedAt
+
+  createdBy User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  orders    UserOrder[]
+
+  @@unique([kind, version])
+  @@index([createdById])
+  @@map("legal_document")
 }
 
 // High-level commercial state for the user order. Detailed operational progress belongs on cart items and tracking events.

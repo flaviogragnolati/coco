@@ -199,6 +199,10 @@ const kept: Record<
 		label: "Cierre semanal",
 		count: (tx) => tx.weeklyClosingSettings.count(),
 	},
+	LegalDocument: {
+		label: "Documentos legales",
+		count: (tx) => tx.legalDocument.count(),
+	},
 	AuditLog: { label: "Auditoría", count: (tx) => tx.auditLog.count() },
 	DomainEventOutbox: {
 		label: "Outbox de eventos",

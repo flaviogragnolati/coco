@@ -352,7 +352,7 @@ export function FinishOrderPanel({
 									onClick={onOpenTerms}
 									type="button"
 								>
-									términos del pedido
+									términos y condiciones
 								</button>
 								.
 							</span>

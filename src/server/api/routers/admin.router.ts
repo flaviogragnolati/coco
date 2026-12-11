@@ -9,6 +9,7 @@ import { comboRouter } from "./admin/combo.router";
 import { destinationRouter } from "./admin/destination.router";
 import { glossaryProposalRouter } from "./admin/glossary-proposal.router";
 import { homeOffersRouter } from "./admin/home-offers.router";
+import { legalDocumentRouter } from "./admin/legal-document.router";
 import { lotRouter } from "./admin/lot.router";
 import { notificationRouter } from "./admin/notification.router";
 import { operationRouter } from "./admin/operation.router";
@@ -62,5 +63,6 @@ export const adminRouter = createTRPCRouter({
 	tracking: adminTrackingRouter,
 	user: userRouter,
 	userOrder: userOrderRouter,
+	legalDocument: legalDocumentRouter,
 	weeklyClosing: weeklyClosingRouter,
 });

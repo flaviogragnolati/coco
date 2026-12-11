@@ -3,6 +3,7 @@ import { decimalOutputSchema } from "~/schemas/_schema-helpers";
 import { externalPaymentInstructionsSchema } from "~/schemas/admin/payment.schemas";
 import { cartSnapshotSchema } from "~/schemas/cart.schemas";
 import { catalogCurrencySchema } from "~/schemas/catalog.schemas";
+import { publishedLegalDocumentSchema } from "~/schemas/legal-document.schemas";
 import {
 	checkoutPickupPointSchema,
 	deliveryModeSchema,
@@ -138,7 +139,8 @@ export const checkoutStateSchema = z.object({
 	paymentMethods: z.array(checkoutPaymentMethodSchema),
 	/** Active points only; empty hides the pickup option. */
 	pickupPoints: z.array(checkoutPickupPointSchema),
-	termsText: z.string(),
+	/** The active terms, resolved; null while none is published (ADR 0009). */
+	terms: publishedLegalDocumentSchema.nullable(),
 	/** Null when paying by transfer gives no discount (ADR 0013). */
 	transferDiscountPercent: z
 		.number()
@@ -153,6 +155,11 @@ export const checkoutConfirmInputSchema = z.object({
 	acceptedTerms: z.literal(true, {
 		error: "Tenés que aceptar los términos para confirmar el pedido",
 	}),
+	/**
+	 * The terms version the screen showed. Only a new order checks it; null
+	 * when paying an order that already accepted its terms.
+	 */
+	termsDocumentId: z.number().int().positive().nullable(),
 	idempotencyKey: z.string().uuid(),
 	/** The amount the screen showed for the chosen payment method. */
 	expectedAmount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Monto inválido"),

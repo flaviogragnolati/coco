@@ -97,12 +97,21 @@ export function resolveFinishSelection(
 	return { deliveryMode, address, pickupPoint, paymentMethod };
 }
 
-export type FinishBlocker = "address" | "pickupPoint" | "payment" | "terms";
+export type FinishBlocker =
+	| "address"
+	| "pickupPoint"
+	| "payment"
+	| "termsUnavailable"
+	| "terms";
 
 /** What still stops the customer from confirming, in the order the panel reads. */
 export function finishBlockers(
 	selection: FinishSelection,
-	input: { acceptedTerms: boolean },
+	input: {
+		acceptedTerms: boolean;
+		/** False while a new order has no published terms to accept. */
+		termsAvailable?: boolean;
+	},
 ): FinishBlocker[] {
 	const blockers: FinishBlocker[] = [];
 	if (selection.deliveryMode === "homeDelivery" && !selection.address) {
@@ -112,7 +121,8 @@ export function finishBlockers(
 		blockers.push("pickupPoint");
 	}
 	if (!selection.paymentMethod) blockers.push("payment");
-	if (!input.acceptedTerms) blockers.push("terms");
+	if (input.termsAvailable === false) blockers.push("termsUnavailable");
+	else if (!input.acceptedTerms) blockers.push("terms");
 	return blockers;
 }
 
@@ -121,7 +131,9 @@ export const finishBlockerMessages: Record<FinishBlocker, string> = {
 	address: "Agregá la dirección donde lo recibís.",
 	pickupPoint: "Elegí un punto de retiro.",
 	payment: "Elegí cómo pagás.",
-	terms: "Aceptá los términos del pedido para confirmar.",
+	termsUnavailable:
+		"Estamos actualizando los términos y condiciones. Probá de nuevo en un rato.",
+	terms: "Aceptá los términos y condiciones para confirmar.",
 };
 
 /**
@@ -132,6 +144,8 @@ export function toConfirmInput(
 	selection: FinishSelection,
 	input: {
 		acceptedTerms: boolean;
+		/** The terms version shown; null when paying an order that has them. */
+		termsDocumentId: number | null;
 		expectedAmount: string;
 		idempotencyKey: string;
 	},
@@ -150,6 +164,7 @@ export function toConfirmInput(
 		delivery,
 		paymentMethodId: paymentMethod.id,
 		acceptedTerms: true,
+		termsDocumentId: input.termsDocumentId,
 		idempotencyKey: input.idempotencyKey,
 		expectedAmount: input.expectedAmount,
 	};

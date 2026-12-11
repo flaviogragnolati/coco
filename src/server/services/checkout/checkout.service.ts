@@ -13,6 +13,7 @@ import {
 	orderDetailSchema,
 	orderListOutputSchema,
 } from "~/schemas/checkout.schemas";
+import type { PublishedLegalDocument } from "~/schemas/legal-document.schemas";
 import { db } from "~/server/db";
 import { runSerializable } from "~/server/services/admin/_base/serializable-transaction";
 import { enqueueCustomerEmail } from "~/server/services/notifications/customer-email.data";
@@ -37,7 +38,6 @@ import type {
 	OrderPaymentReturn,
 	OrderPaymentReturnInput,
 } from "~/shared/common/checkout.types";
-import { CHECKOUT_TERMS } from "~/shared/common/checkout-terms";
 import {
 	buildCartSnapshot,
 	calculateLineTotal,
@@ -59,6 +59,7 @@ import {
 } from "~/shared/common/transfer-discount";
 import { termsToClientTerms } from "../_base/client-terms.mapper";
 import { isClientTermsUsable } from "../_base/terms-validity";
+import { getActiveLegalDocument } from "../legal/legal-document.service";
 import { appLogger } from "../logging/app-logger.service";
 import {
 	EXTERNAL_PROVIDER,
@@ -225,13 +226,41 @@ function assertSingleCurrency(cart: CartSnapshot) {
 	return total;
 }
 
-function buildTermsSnapshot(acceptedAt: Date) {
+/** What the order keeps of the terms it accepted, text as the customer read it. */
+function buildTermsSnapshot(terms: PublishedLegalDocument, acceptedAt: Date) {
 	return {
 		source: "checkout",
-		version: CHECKOUT_TERMS.version,
-		text: CHECKOUT_TERMS.text,
+		documentId: terms.id,
+		version: terms.version,
+		publishedAt: terms.publishedAt.toISOString(),
+		text: terms.text,
 		acceptedAt: acceptedAt.toISOString(),
 	};
+}
+
+/**
+ * The active terms a new order accepts: the version the screen showed, or a
+ * refusal that sends the customer back to read the current one.
+ */
+async function requireAcceptedTerms(
+	tx: Prisma.TransactionClient,
+	termsDocumentId: number | null,
+) {
+	const terms = await getActiveLegalDocument("terms", tx);
+	if (!terms) {
+		throw new TRPCError({
+			code: "PRECONDITION_FAILED",
+			message:
+				"Estamos actualizando los términos y condiciones. Probá de nuevo en un rato.",
+		});
+	}
+	if (terms.id !== termsDocumentId) {
+		throw new TRPCError({
+			code: "CONFLICT",
+			message: "Actualizamos los términos. Revisalos y volvé a confirmar.",
+		});
+	}
+	return terms;
 }
 
 function buildPriceSnapshot(item: CheckoutCartItemRecord) {
@@ -673,7 +702,7 @@ export async function start(userId: string): Promise<CheckoutState> {
 			addresses: addresses.map(toCheckoutAddress),
 			paymentMethods: paymentMethods.map(toCheckoutPaymentMethod),
 			pickupPoints,
-			termsText: CHECKOUT_TERMS.text,
+			terms: await getActiveLegalDocument("terms", tx),
 			transferDiscountPercent: externalConfig.enabled
 				? normalizeTransferDiscountPercent(
 						externalConfig.settings.transferDiscountPercent,
@@ -710,7 +739,7 @@ export async function getState(userId: string): Promise<CheckoutState> {
 			addresses: addresses.map(toCheckoutAddress),
 			paymentMethods: paymentMethods.map(toCheckoutPaymentMethod),
 			pickupPoints,
-			termsText: CHECKOUT_TERMS.text,
+			terms: await getActiveLegalDocument("terms", tx),
 			transferDiscountPercent: externalConfig.enabled
 				? normalizeTransferDiscountPercent(
 						externalConfig.settings.transferDiscountPercent,
@@ -1064,6 +1093,10 @@ export async function confirmAndPay(
 		const liveOrder = foundLiveOrder
 			? await updateOrderDelivery(tx, foundLiveOrder.id, delivery)
 			: null;
+		// Only a new order accepts terms; a live one keeps the version it took.
+		const acceptedTerms = liveOrder
+			? null
+			: await requireAcceptedTerms(tx, input.termsDocumentId);
 		const latestAttempt = liveOrder?.transactions[0] ?? null;
 		// Read inside the transaction: the percent in force now is the one the
 		// attempt freezes (ADR 0013).
@@ -1141,7 +1174,11 @@ export async function confirmAndPay(
 				userId,
 				cartId: cart.id,
 				delivery,
-				termsSnapshot: buildTermsSnapshot(acceptedAt),
+				// Always set here: only a new order reaches this branch.
+				termsSnapshot: acceptedTerms
+					? buildTermsSnapshot(acceptedTerms, acceptedAt)
+					: null,
+				termsDocumentId: acceptedTerms?.id ?? null,
 				acceptedTermsAt: acceptedAt,
 				items: cart.cartItems.map((item) => ({
 					sourceCartItemId: item.id,

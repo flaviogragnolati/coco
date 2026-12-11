@@ -102,6 +102,52 @@ export const cartGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/carts",
 	},
 	{
+		slug: "entidad-documento-legal",
+		kind: "entity",
+		section: "cart",
+		label: "Documento legal",
+		term: "Legal document",
+		definition:
+			"Una versión numerada de un texto legal, como los términos y condiciones. Hay a lo sumo una vigente por tipo; una versión publicada no se edita, y cada pedido guarda la que aceptó.",
+		aliases: ["Términos y condiciones"],
+		occurrences: [{ code: "LegalDocument", db: "legal_document" }],
+		href: "/admin/legal",
+	},
+	{
+		slug: "estado-documento-legal-terminos",
+		kind: "status",
+		section: "cart",
+		label: "Términos y condiciones",
+		definition:
+			"El tipo de documento legal que el cliente acepta al confirmar un pedido y que se publica en /terminos.",
+		occurrences: [
+			{ code: "LegalDocumentKind.terms", db: "legal_document.kind" },
+		],
+		href: "/admin/legal",
+	},
+	{
+		slug: "estado-documento-legal-privacidad",
+		kind: "status",
+		section: "cart",
+		label: "Política de privacidad",
+		definition:
+			"Tipo de documento legal reservado para la política de privacidad. Todavía no tiene versiones ni página.",
+		occurrences: [
+			{ code: "LegalDocumentKind.privacy", db: "legal_document.kind" },
+		],
+	},
+	{
+		slug: "estado-documento-legal-devoluciones",
+		kind: "status",
+		section: "cart",
+		label: "Política de devoluciones",
+		definition:
+			"Tipo de documento legal reservado para la política de devoluciones. Todavía no tiene versiones ni página.",
+		occurrences: [
+			{ code: "LegalDocumentKind.returns", db: "legal_document.kind" },
+		],
+	},
+	{
 		slug: "concepto-numero-de-pedido",
 		kind: "concept",
 		section: "cart",

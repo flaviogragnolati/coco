@@ -94,7 +94,7 @@ Every unit of paid demand is, at all times, in exactly one active place — unal
 
 Mutable reference data is not trusted to preserve history.
 
-- `UserOrder.billingAddressSnapshot`, `UserOrder.shippingAddressSnapshot` (nullable), `UserOrder.termsSnapshot` + `acceptedTermsAt`
+- `UserOrder.billingAddressSnapshot`, `UserOrder.shippingAddressSnapshot` (nullable), `UserOrder.termsSnapshot` + `acceptedTermsAt` + `termsDocumentId`
 - `UserOrderItem.productSnapshot`, `UserOrderItem.priceSnapshot` (required)
 - `CartItem.productSnapshot` (required); its `product` carries `unit`, `presentationContainer` and `presentationSize`, and checkout writes the product's current presentation into the order item's copy. Snapshots older than the presentation lack both fields and display the unit
 - `Shipment.destinationAddressSnapshot`, `Shipment.destinationContactSnapshot` (nullable)
@@ -200,7 +200,8 @@ The discount is an attribute of the terms row, not a promotion entity (ADR 0008)
 | --- | --- | --- | --- |
 | `Cart` | Editable request container | Belongs to `User`; has many `CartItem`; can originate many `UserOrder` | Cart lifecycle stops at request submission |
 | `CartItem` | Requested product line | Belongs to `Cart` and one `ProductClientTerms`; has many allocations, tracking events, roll overs, and `UserOrderItem` records | The root traceability record for a customer request line; keeps the initial product snapshot |
-| `UserOrder` | Commercial order record | Belongs to `User` and `Cart`; optional `PickupPoint`; has many `UserOrderItem` and `UserTransaction` | Holds address and terms snapshots and the customer's *Delivery preference* (below); closure is derived (ADR 0002) |
+| `UserOrder` | Commercial order record | Belongs to `User` and `Cart`; optional `PickupPoint`; optional `LegalDocument` (`termsDocumentId`, `Restrict`); has many `UserOrderItem` and `UserTransaction` | Holds address and terms snapshots and the customer's *Delivery preference* (below); closure is derived (ADR 0002). `termsSnapshot` keeps the accepted text already resolved, with `documentId` and `version`; orders confirmed before WP5 have a null `termsDocumentId` |
+| `LegalDocument` | *Legal document*: one numbered version of a legal text | Optional `User` author (`createdById`, `SetNull`); referenced by `UserOrder.termsDocumentId` | Unique per (`kind`, `version`); a partial unique index (`legal_document_one_active_per_kind`, raw SQL) keeps at most one `active` row per `kind`. `publishedAt` null means draft; a published row is never edited. The body is Markdown with the placeholders `{cierre}`, `{plazo_entrega}` and `{descuento_transferencia}` (ADR 0009). Only `terms` is in use, at `/terminos` and checkout; the migration publishes version 1 |
 | `UserOrderItem` | Commercial order line | Belongs to `UserOrder`; must reference `sourceCartItem` | Manual order lines are out of scope |
 | `UserTransaction` | Customer payment record | Belongs to `UserOrder` and `PaymentMethod` | Payment lifecycle is separate from fulfillment lifecycle; carries gateway request/response snapshots and, for external payments, the declared-receipt columns below (ADR 0010) |
 

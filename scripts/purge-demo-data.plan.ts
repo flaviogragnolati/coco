@@ -69,6 +69,7 @@ export const KEPT_MODELS = [
 	"Channel",
 	"HomeOfferSettings",
 	"WeeklyClosingSettings",
+	"LegalDocument",
 	"AuditLog",
 	"DomainEventOutbox",
 	"QaTicket",

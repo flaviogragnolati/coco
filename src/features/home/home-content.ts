@@ -130,6 +130,7 @@ export const footerColumns = [
 			{ label: "Preguntas frecuentes", href: "/#preguntas-frecuentes" },
 			{ label: "Catálogo", href: "/products" },
 			{ label: "Paso a paso de un pedido", href: "/como-funciona" },
+			{ label: "Términos y condiciones", href: "/terminos" },
 		],
 	},
 	{

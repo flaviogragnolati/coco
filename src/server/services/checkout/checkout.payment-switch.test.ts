@@ -276,6 +276,24 @@ vi.mock("../payments/mercadopago/mercadopago-preference.service", () => ({
 	recoverMercadoPagoPreference,
 }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutCart: vi.fn() }));
+const activeTerms = vi.hoisted(() => ({
+	current: {
+		id: 7,
+		kind: "terms" as const,
+		version: 2,
+		publishedAt: new Date("2026-12-11T15:00:00.000Z"),
+		text: "Cierran los miércoles a las 12.",
+	} as {
+		id: number;
+		kind: "terms";
+		version: number;
+		publishedAt: Date;
+		text: string;
+	} | null,
+}));
+vi.mock("../legal/legal-document.service", () => ({
+	getActiveLegalDocument: vi.fn(async () => activeTerms.current),
+}));
 // The real preference lines are built below; the SDK client never is.
 vi.mock("~/lib/mercadopago/client", () => ({
 	createMercadoPagoClient: () => {
@@ -294,12 +312,24 @@ beforeEach(() => {
 	liveOrder = null;
 	created = null;
 	data.findTransactionByIdempotencyKey.mockImplementation(async () => null);
+	activeTerms.current = {
+		id: 7,
+		kind: "terms",
+		version: 2,
+		publishedAt: new Date("2026-12-11T15:00:00.000Z"),
+		text: "Cierran los miércoles a las 12.",
+	};
 });
 
-function confirm(paymentMethodId: number, expectedAmount: string) {
+function confirm(
+	paymentMethodId: number,
+	expectedAmount: string,
+	termsDocumentId: number | null = 7,
+) {
 	return checkoutService.confirmAndPay("user-1", {
 		idempotencyKey: "00000000-0000-4000-8000-000000000001",
 		acceptedTerms: true,
+		termsDocumentId,
 		paymentMethodId,
 		delivery: { mode: "pickupPoint", pickupPointId: 3 },
 		expectedAmount,
@@ -704,6 +734,7 @@ test.each([
 	const otherKey = await checkoutService.confirmAndPay("user-1", {
 		idempotencyKey: "00000000-0000-4000-8000-000000000002",
 		acceptedTerms: true,
+		termsDocumentId: 7,
 		paymentMethodId: mercadoPagoMethod.id,
 		delivery: { mode: "pickupPoint", pickupPointId: 3 },
 		expectedAmount: "500.00",
@@ -789,4 +820,49 @@ test.each([
 	expectNothingCreated();
 	expect(createMercadoPagoPreference).not.toHaveBeenCalled();
 	expect(recoverMercadoPagoPreference).not.toHaveBeenCalled();
+});
+
+// ADR 0009: a new order accepts the active terms version the screen showed.
+test("a new order keeps the terms version it accepted, resolved text included", async () => {
+	await confirm(externalMethod.id, "450.00");
+
+	expect(data.createUserOrder).toHaveBeenCalledWith(
+		tx,
+		expect.objectContaining({
+			termsDocumentId: 7,
+			termsSnapshot: expect.objectContaining({
+				documentId: 7,
+				version: 2,
+				publishedAt: "2026-12-11T15:00:00.000Z",
+				text: "Cierran los miércoles a las 12.",
+			}),
+		}),
+	);
+});
+
+test("terms replaced while the customer read them stop the confirmation", async () => {
+	await expect(confirm(externalMethod.id, "450.00", 6)).rejects.toMatchObject({
+		code: "CONFLICT",
+		message: "Actualizamos los términos. Revisalos y volvé a confirmar.",
+	});
+	expect(data.updateCartStatus).not.toHaveBeenCalled();
+	expectNothingCreated();
+});
+
+test("without published terms a new order cannot be confirmed", async () => {
+	activeTerms.current = null;
+
+	await expect(confirm(externalMethod.id, "450.00")).rejects.toMatchObject({
+		code: "PRECONDITION_FAILED",
+	});
+	expectNothingCreated();
+});
+
+test("paying a live order does not ask for the terms again", async () => {
+	liveOrder = order(70, [attempt({ id: 61 })]);
+	activeTerms.current = null;
+
+	await confirm(externalMethod.id, "450.00", null);
+
+	expect(data.createPendingTransaction).toHaveBeenCalledTimes(1);
 });

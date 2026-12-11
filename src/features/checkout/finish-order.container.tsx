@@ -84,6 +84,16 @@ export function FinishOrder({
 	const liveOrder = state?.liveOrder ?? null;
 	// The terms of a waiting order were accepted when it was confirmed.
 	const termsGiven = liveOrder !== null || acceptedTerms;
+	const terms = state?.terms ?? null;
+	const termsAvailable = liveOrder !== null || terms !== null;
+	// A new version (after a refused confirmation, say) must be read again.
+	const termsId = terms?.id ?? null;
+	const shownTermsId = useRef(termsId);
+	useEffect(() => {
+		if (shownTermsId.current === termsId) return;
+		shownTermsId.current = termsId;
+		setAcceptedTerms(false);
+	}, [termsId]);
 
 	// A repeated key answers with the attempt it created, whatever it was for:
 	// a new choice needs a new key, a plain retry keeps the old one.
@@ -146,7 +156,10 @@ export function FinishOrder({
 	const total = cart.totals[0];
 	if (!total) return null;
 
-	const blockers = finishBlockers(selection, { acceptedTerms: termsGiven });
+	const blockers = finishBlockers(selection, {
+		acceptedTerms: termsGiven,
+		termsAvailable,
+	});
 	const method = selection.paymentMethod;
 	// Only a transfer still waiting for the money is kept; a rejected one is
 	// replaced by a new attempt on the same order.
@@ -179,6 +192,7 @@ export function FinishOrder({
 		if (!charge) return;
 		const input = toConfirmInput(selection, {
 			acceptedTerms: termsGiven,
+			termsDocumentId: liveOrder ? null : termsId,
 			expectedAmount: charge.amount,
 			idempotencyKey,
 		});
@@ -263,7 +277,7 @@ export function FinishOrder({
 				onAccept={() => setAcceptedTerms(true)}
 				onOpenChange={setTermsOpen}
 				open={termsOpen}
-				termsText={state.termsText}
+				terms={terms}
 			/>
 		</>
 	);

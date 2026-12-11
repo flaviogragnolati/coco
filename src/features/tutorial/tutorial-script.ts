@@ -6,6 +6,15 @@
  */
 
 import type { UserTrackingStageKey } from "~/shared/common/tracking-display";
+import {
+	DEFAULT_WEEKLY_CLOSING,
+	formatDeliveryLeadTime,
+	formatDeliveryLeadTimeBetween,
+	weekdayPlural,
+} from "~/shared/common/weekly-closing";
+
+/** The tutorial's closing: the default, same as `tutorialWeeklyClosing`. */
+const closing = DEFAULT_WEEKLY_CLOSING;
 
 export type TutorialVersion = "rapido" | "completo";
 
@@ -120,7 +129,7 @@ const steps = {
 		scene: home,
 		target: "home-how-it-works",
 		title: "Comprás junto a otros vecinos",
-		body: "CoCo junta los pedidos de todos los vecinos y hace una sola compra al por mayor. Cerramos los miércoles y la mercadería llega en 7 a 10 días.",
+		body: `CoCo junta los pedidos de todos los vecinos y hace una sola compra al por mayor. Cerramos los ${weekdayPlural(closing.closingWeekday)} y la mercadería llega en ${formatDeliveryLeadTime(closing)}.`,
 	},
 	catalogSearch: {
 		id: "catalog-search",
@@ -211,7 +220,7 @@ const steps = {
 		scene: { id: "orderDetail", journey: "shipping" },
 		target: "order-journey",
 		title: "Seguís cada etapa",
-		body: "Tu pedido pasa por ocho etapas, de la confirmación a la entrega, y te avisamos cada cambio. Suele tardar entre 7 y 10 días desde el cierre.",
+		body: `Tu pedido pasa por ocho etapas, de la confirmación a la entrega, y te avisamos cada cambio. Suele tardar ${formatDeliveryLeadTimeBetween(closing)} desde el cierre.`,
 	},
 } satisfies Record<string, TutorialStep>;
 

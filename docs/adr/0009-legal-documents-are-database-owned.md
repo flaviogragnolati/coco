@@ -25,3 +25,4 @@ The terms name the weekly closing, the delivery lead time and the transfer disco
 - The order snapshot stores the text **already resolved**, so what a customer agreed to never moves when a setting changes later.
 - The public page now depends on three sources: the active version and the two settings. It must revalidate when any of them is saved, not only on publish, or render on request.
 - An unknown placeholder is refused when the version is saved, never shown raw to a customer.
+- As built (WP5 of the 2026-12 QA plan), `/terminos` renders on every request, so no revalidation hook exists and the first consequence above does not apply yet. Only a superadmin creates, edits and publishes versions; any admin reads them. A new order sends the version id it showed, and confirming against a version that is no longer active is refused so the customer reads the current one.

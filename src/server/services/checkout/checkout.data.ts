@@ -408,6 +408,8 @@ export async function createUserOrder(
 		cartId: number;
 		delivery: OrderDeliveryColumns;
 		termsSnapshot: unknown;
+		/** The legal version accepted (ADR 0009). */
+		termsDocumentId: number | null;
 		acceptedTermsAt: Date;
 		items: Array<{
 			sourceCartItemId: number;
@@ -425,6 +427,7 @@ export async function createUserOrder(
 			cartId: input.cartId,
 			...deliveryColumnsData(input.delivery),
 			termsSnapshot: toPrismaInputJson(input.termsSnapshot),
+			termsDocumentId: input.termsDocumentId,
 			acceptedTermsAt: input.acceptedTermsAt,
 			items: {
 				create: input.items.map((item) => ({

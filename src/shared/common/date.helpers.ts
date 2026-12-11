@@ -67,6 +67,18 @@ export function formatDateMedium(value: Date | string) {
 	return dateMediumFormatter.format(toDate(value));
 }
 
+const dateNumericFormatter = new Intl.DateTimeFormat("es-AR", {
+	day: "2-digit",
+	month: "2-digit",
+	year: "numeric",
+	timeZone: BUSINESS_TZ,
+});
+
+/** "11/12/2026", in Argentina time. */
+export function formatDateNumeric(value: Date | string) {
+	return dateNumericFormatter.format(toDate(value));
+}
+
 export function pad2(value: number) {
 	return String(value).padStart(2, "0");
 }
