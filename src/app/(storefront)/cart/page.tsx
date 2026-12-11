@@ -16,6 +16,11 @@ export default async function CartPage() {
 		<CartClient
 			isAuthenticated={Boolean(session?.user)}
 			userId={session?.user.id ?? null}
+			viewer={
+				session?.user
+					? { name: session.user.name, email: session.user.email }
+					: null
+			}
 		/>
 	);
 }

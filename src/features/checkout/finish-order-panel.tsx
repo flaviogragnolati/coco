@@ -251,6 +251,7 @@ export function FinishOrderPanel({
 	onLeaveCheckout,
 	leaving = false,
 	confirmTarget,
+	trialNotice = null,
 }: {
 	total: Total;
 	itemCount: number;
@@ -271,6 +272,8 @@ export function FinishOrderPanel({
 	leaving?: boolean;
 	/** Marks the terms and the button for an outside walkthrough. */
 	confirmTarget?: { [key: `data-${string}`]: string };
+	/** The trial stage's sign-up, under the button, while it blocks confirming. */
+	trialNotice?: ReactNode;
 }) {
 	const termsId = useId();
 	const delivery = deliveryRow(selection);
@@ -359,6 +362,7 @@ export function FinishOrderPanel({
 						</div>
 					)}
 					<ActionButton action={action} className="hidden lg:flex" />
+					{trialNotice}
 					{liveOrder && onLeaveCheckout ? (
 						<Button
 							disabled={leaving}

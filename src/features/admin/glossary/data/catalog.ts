@@ -277,6 +277,29 @@ export const catalogGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/supplier-applications",
 	},
 	{
+		slug: "entidad-anotado",
+		kind: "entity",
+		section: "catalog",
+		label: "Anotado",
+		term: "Waitlist entry",
+		definition:
+			"Una persona que pidió, sin necesidad de cuenta, participar de la primera etapa: nombre, correo, WhatsApp opcional y cuándo se anotó. Un anotado por correo, sin distinguir mayúsculas. Habilitarlo deja confirmar pedidos a quien entra con Google con ese correo.",
+		aliases: ["Primera etapa", "Habilitado para comprar"],
+		occurrences: [{ code: "WaitlistEntry", db: "waitlist_entry" }],
+		href: "/admin/waitlist",
+	},
+	{
+		slug: "entidad-etapa-de-prueba",
+		kind: "entity",
+		section: "catalog",
+		label: "Configuración de la etapa de prueba",
+		term: "Trial stage",
+		definition:
+			"La única fila que guarda si la etapa de prueba está activa. Mientras lo está, solo los admins y los anotados habilitados confirman pedidos. Si no existe, la etapa está apagada.",
+		occurrences: [{ code: "TrialStageSettings", db: "trial_stage_settings" }],
+		href: "/admin/waitlist",
+	},
+	{
 		slug: "entidad-transportista",
 		kind: "entity",
 		section: "catalog",

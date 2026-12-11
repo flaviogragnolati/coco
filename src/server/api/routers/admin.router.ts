@@ -30,6 +30,7 @@ import { supplierOrderRouter } from "./admin/supplier-order.router";
 import { adminTrackingRouter } from "./admin/tracking.router";
 import { userRouter } from "./admin/user.router";
 import { userOrderRouter } from "./admin/user-order.router";
+import { waitlistAdminRouter } from "./admin/waitlist.router";
 import { weeklyClosingRouter } from "./admin/weekly-closing.router";
 
 export const adminRouter = createTRPCRouter({
@@ -65,4 +66,5 @@ export const adminRouter = createTRPCRouter({
 	userOrder: userOrderRouter,
 	legalDocument: legalDocumentRouter,
 	weeklyClosing: weeklyClosingRouter,
+	waitlist: waitlistAdminRouter,
 });

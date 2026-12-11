@@ -185,6 +185,9 @@ vi.mock("../payments/mercadopago/mercadopago-preference.service", () => ({
 	createMercadoPagoPreference: vi.fn(),
 }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutCart: vi.fn() }));
+vi.mock("../waitlist/waitlist.service", () => ({
+	assertCanConfirmOrders: vi.fn(async () => undefined),
+}));
 const activeTerms = vi.hoisted(() => ({
 	current: {
 		id: 7,

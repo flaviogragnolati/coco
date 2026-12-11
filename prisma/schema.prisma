@@ -45,6 +45,8 @@ model User {
 
   legalDocuments LegalDocument[]
 
+  enabledWaitlistEntries WaitlistEntry[]
+
   @@unique([email])
   @@map("user")
 }
@@ -318,6 +320,17 @@ model WeeklyClosingSettings {
   updatedAt       DateTime @default(now()) @updatedAt
 
   @@map("weekly_closing_settings")
+}
+
+/// The trial stage switch (singleton, `id = 1`, like `WeeklyClosingSettings`).
+/// While `enabled`, only admins and enabled waitlist emails confirm orders.
+model TrialStageSettings {
+  id        Int      @id @default(1)
+  enabled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("trial_stage_settings")
 }
 
 enum HomeOffersCriterion {
@@ -1561,4 +1574,25 @@ model SupplierApplication {
   @@index([contactedAt])
   @@index([ipHash, createdAt])
   @@map("supplier_application")
+}
+
+/// Someone who signed up for the trial stage. Enabling is by email: whoever
+/// signs in with Google under that address can confirm orders.
+model WaitlistEntry {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.Text
+  email       String    @unique @db.Text // stored lowercased
+  whatsapp    String?   @db.Text // free text, as typed
+  enabledAt   DateTime? // null means not enabled to buy yet
+  enabledById String?
+  ipHash      String?   @db.Text // keyed hash of the sender IP, never the IP itself
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  enabledBy User? @relation(fields: [enabledById], references: [id], onDelete: SetNull)
+
+  @@index([enabledAt])
+  @@index([ipHash, createdAt])
+  @@index([enabledById])
+  @@map("waitlist_entry")
 }

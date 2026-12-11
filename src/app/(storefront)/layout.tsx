@@ -4,8 +4,10 @@ import { CartSheet } from "~/features/cart/_components/cart-sheet";
 import { FavoritesProvider } from "~/features/favorites/favorites-provider";
 import { TutorialInvitation } from "~/features/tutorial/_components/tutorial-invitation";
 import { isTutorialInvitationEligible } from "~/features/tutorial/tutorial-invitation.decision";
+import { WaitlistInvitation } from "~/features/waitlist/_components/waitlist-invitation";
 import { WeeklyClosingProvider } from "~/features/weekly-closing/weekly-closing-provider";
 import { getSession } from "~/server/better-auth/server";
+import { getStorefrontEligibility } from "~/server/services/waitlist/waitlist.service";
 import { getWeeklyClosingSchedule } from "~/server/services/weekly-closing/weekly-closing.service";
 
 export default async function StorefrontLayout({
@@ -16,6 +18,9 @@ export default async function StorefrontLayout({
 		getWeeklyClosingSchedule(),
 	]);
 	const user = session?.user;
+	const eligibility = await getStorefrontEligibility(
+		user ? { role: user.role, email: user.email } : null,
+	);
 
 	return (
 		<WeeklyClosingProvider
@@ -31,7 +36,18 @@ export default async function StorefrontLayout({
 						isAuthenticated={Boolean(user)}
 						userId={user?.id ?? null}
 					/>
-					<TutorialInvitation eligible={isTutorialInvitationEligible(user)} />
+					{/* Someone who cannot buy yet is invited to sign up, not to the tour. */}
+					<TutorialInvitation
+						eligible={
+							isTutorialInvitationEligible(user) && eligibility.canConfirm
+						}
+					/>
+					<WaitlistInvitation
+						canConfirm={eligibility.canConfirm}
+						onWaitlist={eligibility.onWaitlist}
+						prefill={user ? { name: user.name, email: user.email } : null}
+						trialEnabled={eligibility.trialEnabled}
+					/>
 				</div>
 			</FavoritesProvider>
 		</WeeklyClosingProvider>

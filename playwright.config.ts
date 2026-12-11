@@ -12,6 +12,9 @@ export default defineConfig({
 	use: {
 		baseURL,
 		trace: "on-first-retry",
+		// The trial stage's sign-up window would cover every page while the
+		// stage is on; specs start with it already closed. Its own spec resets.
+		storageState: "e2e/storage-state.json",
 	},
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	// Reuses an already-running `pnpm dev` locally; boots one in CI.

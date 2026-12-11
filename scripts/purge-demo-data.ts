@@ -203,6 +203,14 @@ const kept: Record<
 		label: "Documentos legales",
 		count: (tx) => tx.legalDocument.count(),
 	},
+	TrialStageSettings: {
+		label: "Etapa de prueba",
+		count: (tx) => tx.trialStageSettings.count(),
+	},
+	WaitlistEntry: {
+		label: "Anotados de la primera etapa",
+		count: (tx) => tx.waitlistEntry.count(),
+	},
 	AuditLog: { label: "Auditoría", count: (tx) => tx.auditLog.count() },
 	DomainEventOutbox: {
 		label: "Outbox de eventos",

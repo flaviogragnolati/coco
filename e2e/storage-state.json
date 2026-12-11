@@ -1,0 +1,11 @@
+{
+	"cookies": [],
+	"origins": [
+		{
+			"origin": "http://localhost:3000",
+			"localStorage": [
+				{ "name": "coco.waitlist.seenAt", "value": "2999-01-01T00:00:00.000Z" }
+			]
+		}
+	]
+}

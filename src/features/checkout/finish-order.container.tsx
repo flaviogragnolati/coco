@@ -4,9 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { WaitlistDialog } from "~/features/waitlist/_components/waitlist-dialog";
+import type { WaitlistPrefill } from "~/features/waitlist/_components/waitlist-form";
 import { useIsMobile } from "~/hooks/use-mobile";
 import type { CartSnapshot } from "~/shared/common/cart.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
+import { TRIAL_STAGE_REFUSAL } from "~/shared/common/trial-stage";
 import { useCartStore } from "~/store/cart-store";
 import {
 	useCheckoutDraft,
@@ -35,6 +38,7 @@ import {
 import { paymentMethodCopy } from "./payment-method-copy";
 import { PaymentSheet } from "./payment-sheet";
 import { TermsDialog } from "./terms-dialog";
+import { TrialStageNotice } from "./trial-stage-notice";
 import type { CheckoutOptions } from "./use-checkout-options";
 
 /**
@@ -50,6 +54,7 @@ export function FinishOrder({
 	blockedReason,
 	onLeaveCheckout,
 	leaving,
+	viewer = null,
 }: {
 	userId: string;
 	/** The live cart the screen shows, so totals follow every edit. */
@@ -61,6 +66,8 @@ export function FinishOrder({
 	blockedReason: string | null;
 	onLeaveCheckout: () => void;
 	leaving: boolean;
+	/** Prefills the trial stage sign-up. */
+	viewer?: WaitlistPrefill;
 }) {
 	const router = useRouter();
 	const utils = api.useUtils();
@@ -72,6 +79,13 @@ export function FinishOrder({
 	const [sheet, setSheet] = useState<"delivery" | "payment" | null>(null);
 	const [termsOpen, setTermsOpen] = useState(false);
 	const [acceptedTerms, setAcceptedTerms] = useState(false);
+	const [waitlistOpen, setWaitlistOpen] = useState(false);
+	// The server refuses too (QA #134); this only explains why ahead of time.
+	const eligibility = api.waitlist.eligibility.useQuery(undefined, {
+		staleTime: 60_000,
+	});
+	const trialBlocked =
+		eligibility.data?.trialEnabled === true && !eligibility.data.canConfirm;
 	const [idempotencyKey, setIdempotencyKey] = useState(() =>
 		crypto.randomUUID(),
 	);
@@ -181,6 +195,7 @@ export function FinishOrder({
 
 	const reason =
 		blockedReason ??
+		(trialBlocked ? TRIAL_STAGE_REFUSAL : null) ??
 		(cartBusy ? "Esperá a que se guarden los cambios de tu carrito." : null) ??
 		(blockers[0] ? finishBlockerMessages[blockers[0]] : null);
 
@@ -231,7 +246,23 @@ export function FinishOrder({
 				onOpenTerms={() => setTermsOpen(true)}
 				selection={selection}
 				total={total}
+				trialNotice={
+					trialBlocked ? (
+						<TrialStageNotice
+							onJoin={() => setWaitlistOpen(true)}
+							onWaitlist={eligibility.data?.onWaitlist ?? false}
+						/>
+					) : null
+				}
 			/>
+			{trialBlocked ? (
+				<WaitlistDialog
+					onDismiss={() => setWaitlistOpen(false)}
+					onJoined={() => void utils.waitlist.eligibility.invalidate()}
+					open={waitlistOpen}
+					prefill={viewer}
+				/>
+			) : null}
 			{liveOrder && liveOrder.release !== "release" ? null : (
 				<FinishOrderMobileBar
 					action={action}

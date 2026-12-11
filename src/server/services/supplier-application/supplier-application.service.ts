@@ -1,10 +1,10 @@
 import "server-only";
 
-import { createHmac, hkdfSync } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 
 import { env } from "~/env";
 import type { db } from "~/server/db";
+import { hashClientIp } from "~/server/services/_base/client-ip-hash";
 import { appLogger } from "~/server/services/logging/app-logger.service";
 import type { SupplierApplicationSubmitInput } from "~/shared/common/supplier-application.types";
 import {
@@ -15,13 +15,7 @@ import {
 const MAX_APPLICATIONS_PER_IP = 3;
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 
-// A purpose-bound key, so the auth secret itself signs nothing outside better-auth.
-function hashClientIp(clientIp: string, secret: string) {
-	const key = Buffer.from(
-		hkdfSync("sha256", secret, "", "supplier-application-ip-hash", 32),
-	);
-	return createHmac("sha256", key).update(clientIp).digest("hex");
-}
+const IP_HASH_PURPOSE = "supplier-application-ip-hash";
 
 /**
  * A filled honeypot is answered exactly like a real submission, so a bot
@@ -39,7 +33,8 @@ export async function submit(
 	if (website?.trim()) return;
 
 	const secret = env.BETTER_AUTH_SECRET;
-	const ipHash = clientIp && secret ? hashClientIp(clientIp, secret) : null;
+	const ipHash =
+		clientIp && secret ? hashClientIp(clientIp, secret, IP_HASH_PURPOSE) : null;
 
 	if (ipHash) {
 		const recent = await countSupplierApplicationsSince(

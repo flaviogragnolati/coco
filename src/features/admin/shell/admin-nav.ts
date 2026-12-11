@@ -28,6 +28,7 @@ import {
 	TagsIcon,
 	TruckIcon,
 	UsersIcon,
+	UsersRoundIcon,
 } from "lucide-react";
 
 export type AdminNavItem = {
@@ -124,6 +125,11 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Términos y condiciones",
 				href: "/admin/legal",
 				icon: ScaleIcon,
+			},
+			{
+				title: "Primera etapa",
+				href: "/admin/waitlist",
+				icon: UsersRoundIcon,
 			},
 			{
 				title: "Transportistas",

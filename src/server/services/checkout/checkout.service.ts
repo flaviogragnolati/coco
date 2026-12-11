@@ -74,6 +74,7 @@ import {
 	createMercadoPagoPreference,
 	recoverMercadoPagoPreference,
 } from "../payments/mercadopago/mercadopago-preference.service";
+import { assertCanConfirmOrders } from "../waitlist/waitlist.service";
 import {
 	type CheckoutAddressRecord,
 	type CheckoutCartRecord,
@@ -1061,6 +1062,8 @@ export async function confirmAndPay(
 		input.idempotencyKey,
 	);
 	if (existingResult) return existingResult;
+	// The trial stage is enforced here, before anything is created (QA #134).
+	await assertCanConfirmOrders(userId);
 
 	const prepared = await runSerializable(db, async (tx) => {
 		const now = new Date();

@@ -70,6 +70,8 @@ export const KEPT_MODELS = [
 	"HomeOfferSettings",
 	"WeeklyClosingSettings",
 	"LegalDocument",
+	"TrialStageSettings",
+	"WaitlistEntry",
 	"AuditLog",
 	"DomainEventOutbox",
 	"QaTicket",

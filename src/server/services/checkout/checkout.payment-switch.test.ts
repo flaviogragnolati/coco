@@ -276,6 +276,9 @@ vi.mock("../payments/mercadopago/mercadopago-preference.service", () => ({
 	recoverMercadoPagoPreference,
 }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutCart: vi.fn() }));
+vi.mock("../waitlist/waitlist.service", () => ({
+	assertCanConfirmOrders: vi.fn(async () => undefined),
+}));
 const activeTerms = vi.hoisted(() => ({
 	current: {
 		id: 7,
@@ -865,4 +868,23 @@ test("paying a live order does not ask for the terms again", async () => {
 	await confirm(externalMethod.id, "450.00", null);
 
 	expect(data.createPendingTransaction).toHaveBeenCalledTimes(1);
+});
+
+// QA #134: the trial stage refuses before anything is read or created.
+test("a customer the trial stage does not enable creates no order or attempt", async () => {
+	const { assertCanConfirmOrders } = await import(
+		"../waitlist/waitlist.service"
+	);
+	vi.mocked(assertCanConfirmOrders).mockRejectedValueOnce(
+		Object.assign(new Error("Estamos en etapa de prueba"), {
+			code: "FORBIDDEN",
+		}),
+	);
+
+	await expect(confirm(externalMethod.id, "450.00")).rejects.toMatchObject({
+		code: "FORBIDDEN",
+	});
+	expect(data.findCheckoutCartByUserId).not.toHaveBeenCalled();
+	expect(data.updateCartStatus).not.toHaveBeenCalled();
+	expectNothingCreated();
 });
