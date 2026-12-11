@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoCo · Tablero de operación · C · Riel de estaciones</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* C · Riel: las estaciones con su contador a la izquierda y una sola
+   estación abierta a la derecha. En celular el riel pasa a una tira arriba. */
+:root { --r-surface: 16px; --r-ctl: 10px; --row-py: 14px; }
+.board { display: grid; grid-template-columns: 248px minmax(0, 1fr); align-items: start; gap: 24px; }
+.rail { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; }
+.rail button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; text-align: left; }
+.rail button:hover { background: var(--accent); }
+.rail button[aria-current="true"] { background: var(--brand-ink); color: var(--brand-ink-foreground); }
+.rail .n { width: 18px; font: 500 12px var(--mono); opacity: 0.6; }
+.rail .ico { color: var(--destructive); }
+.rail b { flex: 1; font-weight: 500; }
+.rail .count { background: var(--secondary); color: var(--foreground); }
+.rail .is-attention .count { background: var(--destructive); color: var(--primary-foreground); }
+.rail .is-zero { background: none !important; color: inherit !important; opacity: 0.5; }
+.rail hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
+.pane { padding: 4px 20px 8px; border: 1px solid var(--border); border-radius: var(--r-surface); background: var(--card); }
+.pane-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.pane-head h2 { font-weight: 600; font-size: 18px; }
+.pane-head p { color: var(--muted-foreground); font-size: 13px; }
+/* El detalle entra como hoja lateral: el tablero sigue a la vista. */
+.overlay:has(.detail) { place-items: stretch end; }
+.detail { width: min(520px, 100%); max-height: none; border-radius: 0; }
+.d-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "progress" "next" "others" "related" "data"; }
+@container device (max-width: 760px) {
+	.board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.rail { top: 0; z-index: 5; flex-direction: row; margin-inline: -16px; padding: 8px 16px; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--background); }
+	.rail button { flex: none; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; }
+	.rail button[aria-current="true"] { border-color: var(--brand-ink); }
+	.rail .n, .rail hr { display: none; }
+	.pane { padding-inline: 16px; }
+	.overlay:has(.detail) { place-items: end stretch; }
+	.detail { max-height: 100%; height: 100%; }
+}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<script>
+const railItem = (s, current) => `<button data-station="${s.key}" aria-current="${s.key === current.key}" class="${s.key === "attention" ? "is-attention" : ""}">
+	${s.n ? `<span class="n">${s.n}</span>` : P.ico("alert")}<b>${s.title}</b><span class="count${s.count ? "" : " is-zero"}">${s.count}</span>
+</button>`;
+
+P.mount({
+	key: "c",
+	board(m, state) {
+		if (m.total === 0) return P.allClear();
+		const all = [m.attention, ...m.stations];
+		const current = all.find((s) => s.key === state.station) ?? m.attention;
+		return `<div class="board">
+			<nav class="rail" aria-label="Estaciones">${railItem(m.attention, current)}<hr>${m.stations.map((s) => railItem(s, current)).join("")}</nav>
+			<section class="pane">
+				<header class="pane-head"><div><h2>${current.title}</h2><p>${current.desc}</p></div>${P.viewAll(current)}</header>
+				${current.body}
+			</section>
+		</div>`;
+	},
+});
+</script>
+</body>
+</html>

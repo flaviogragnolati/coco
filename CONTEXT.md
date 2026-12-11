@@ -46,6 +46,10 @@ _Avoid_: Preview, simulation, pending operation
 The step between choosing an operation's parameters and executing it, where an admin sees the demand that would be batched and the lots it would produce. Execution is refused if the demand changed since the review. Spanish-facing UI labels it "Revisión".
 _Avoid_: Confirmation, preview screen
 
+**Operation execution**:
+The step that turns a reviewed operation draft into lots, lot items, supplier orders and demand allocations. It is the only way a lot comes to exist: lots have no command of their own. Spanish-facing UI labels it "Ejecutar".
+_Avoid_: Consolidar el lote, cerrar el lote, armar el lote
+
 **Omission**:
 An admin's decision to keep a demand item or a whole user out of an operation before it executes. It writes nothing onto the demand — the omitted quantity stays exactly where it was and re-enters aggregation in the next operation — so it is not a roll over and not the exclusion an operation compensation performs, which acts on demand already batched.
 _Avoid_: Exclusion, skip, cancellation
@@ -417,6 +421,30 @@ _Avoid_: Referencia, ubicación, mapeo
 **Glossary proposal**:
 A recorded request to rename or redefine one glossary entry: who asked, which part of the entry is questioned, the text proposed, and an optional reason. It never edits the entry — accepting one commits to a code change in the glossary dataset and in this file, which is why it carries an "applied" state of its own (ADR 0007). Spanish-facing UI labels it "Propuesta de cambio".
 _Avoid_: Sugerencia, pedido, ticket de glosario
+
+**Operation board**:
+The admin's home screen: every record of the fulfillment flow that waits for an admin action, grouped by station in the order of the process, each with its next step. It is a view computed from live records and the transition maps; it stores nothing of its own. Spanish-facing UI labels it "Tablero de operación".
+_Avoid_: Dashboard, flujo, kanban, panel de control
+
+**Station**:
+One fixed division of the operation board: a place in the process where an admin acts. There are six, in order — "Pagos", "Cierre de la semana", "Proveedor", "En viaje", "Fraccionamiento" and "Entrega" — and a record sits in one of them or in the attention block, never in two. Distinct from a journey stage, which describes what the customer reads about one item. Spanish-facing UI labels it "Estación".
+_Avoid_: Etapa, paso, columna, fase
+
+**Pending item**:
+A record shown in a station because a command is available on it right now. It leaves the station when that command runs, without anyone marking it done. Spanish-facing UI labels it "Pendiente".
+_Avoid_: Tarea, ticket, to-do
+
+**Next step**:
+The one happy-path command highlighted for a record, on the operation board and in the record's detail, picked from its available actions by a declared priority. The record's other commands stay reachable as "Otras acciones". Spanish-facing UI labels it "Siguiente paso".
+_Avoid_: Acción principal, CTA, acción sugerida
+
+**Attention block**:
+The part of the operation board for records that left the happy path and need a decision: delayed or failed shipments and packages, failed operations, open roll overs the last operations did not take, and any critical operational diagnostic. Warnings and recent roll overs stay out. Spanish-facing UI labels it "Requiere atención".
+_Avoid_: Excepciones (a fulfillment exception is the derived condition), alertas, incidencias
+
+**Action family**:
+The presentation class of a command, fixed per command and shown the same way on every admin surface through its icon and button style. There are five: "advance" (moves the record along the happy path), "remedy" (brings an off-path record back), "exception" (takes a record off the happy path), "destructive" (cancels or writes off) and "neutral" (reorganizes without changing the stage). It is presentation only — availability and the next step come from the transition maps. Spanish-facing UI labels it "Familia de acción".
+_Avoid_: Tipo de acción, categoría, severidad
 
 **Quick action**:
 An admin shortcut reachable from the floating button regardless of the page in view. Today the only one opens the glossary. Spanish-facing UI labels it "Acción rápida".

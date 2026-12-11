@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoCo · Tablero de operación · Variante elegida y comparación</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+body { display: block; height: auto; background: var(--background); font-size: 15px; line-height: 1.55; }
+.proto { position: sticky; top: 0; z-index: 5; }
+main { max-width: 1080px; margin-inline: auto; padding: 40px 24px 96px; }
+header p { max-width: 68ch; margin-top: 10px; color: var(--muted-foreground); }
+h1 { font-weight: 600; font-size: 30px; letter-spacing: -0.02em; }
+h2 { margin: 48px 0 6px; font-weight: 600; font-size: 20px; }
+h2 + p { max-width: 68ch; margin-bottom: 18px; color: var(--muted-foreground); }
+h3 { font-weight: 600; font-size: 16px; }
+.vars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.var { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.var .tag { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--brand-ink); color: var(--brand-ink-foreground); font-weight: 600; font-size: 12px; }
+.var ul, .list { display: grid; gap: 8px; }
+.var li, .list li { position: relative; padding-left: 16px; }
+.var li::before, .list li::before { content: ""; position: absolute; top: 0.62em; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--highlight); }
+.var .btn { margin-top: auto; text-decoration: none; }
+.var .cost { padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; }
+.tbl { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { color: var(--muted-foreground); font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+td:first-child { font-weight: 600; }
+.list { max-width: 76ch; }
+.chosen { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; padding: 22px; border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--card)); border-radius: 16px; background: color-mix(in oklch, var(--primary) 5%, var(--card)); }
+.chosen .btn { align-self: flex-start; text-decoration: none; }
+#legend { display: grid; gap: 16px; }
+#legend td:first-child { width: 34%; font-weight: 400; }
+#legend .btn { cursor: default; }
+@media (max-width: 860px) { .vars { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="proto"><div class="proto-g"><a href="index.html" aria-current="page">Comparación</a><a href="variante-a.html">A · Lista</a><a href="variante-b.html">B · Tarjetas</a><a href="variante-c.html">C · Riel</a><a href="variante-d.html">D · Elegida</a></div></div>
+<main>
+	<header>
+		<h1>Tablero de operación: tres variantes</h1>
+		<p>Prototipo de la fase 0 del plan <code>docs/plans/admin-tablero-de-operacion.md</code>, del 11/12/2026. Las tres variantes muestran los mismos pendientes: el tablero con las seis estaciones y «Requiere atención», el detalle del envío ENV-0031 y el diálogo «Recibir» en celular. Clientes, proveedores, códigos y montos son inventados.</p>
+	</header>
+
+	<section class="chosen">
+		<h3>Elegida el 11/12/2026: D = tablero de B + lista de A para lo que sobra + detalle de C</h3>
+		<ul class="list">
+			<li>Cada estación muestra hasta <b>cuatro</b> pendientes como tarjetas, los más antiguos primero. El resto queda debajo en «Ver n más en lista», una lista densa plegada. Con «Datos → Muchos» se ve en Pagos y en Fraccionamiento.</li>
+			<li>«Esperando transferencia» usa la misma lista densa.</li>
+			<li>El detalle se abre como hoja lateral y el tablero queda a la vista.</li>
+			<li>Entidades y acciones siguen las dos tablas de «Lenguaje común», más abajo. Se aplican también a A, B y C.</li>
+		</ul>
+		<a class="btn btn-primary" href="variante-d.html">Abrir D</a>
+	</section>
+
+	<h2>Lenguaje común: entidades y acciones</h2>
+	<p>Un registro se nombra siempre igual: el ícono de su entidad, que es el de su entrada en el menú lateral, y su código, como enlace a su detalle. El color queda reservado para el estado y para las acciones.</p>
+	<div id="legend"></div>
+
+	<h2>Cómo recorrerlas</h2>
+	<p>La barra negra de arriba es del prototipo, no del diseño.</p>
+	<ul class="list">
+		<li><b>Pantalla</b> salta al tablero, al detalle de ENV-0031 o al diálogo «Recibir» en celular.</li>
+		<li><b>Ancho</b> pasa de escritorio a un marco de 390 px. Achicar la ventana hace lo mismo.</li>
+		<li><b>Datos</b> muestra el tablero con pendientes, con muchos pendientes o vacío («Todo al día»).</li>
+		<li>El único comando armado es <b>Recibir ENV-0031</b>, desde la estación «En viaje» o desde su detalle. Si bajás una cantidad aparece el motivo del faltante y cambia «Qué va a pasar». Al confirmar, el envío sale de «En viaje» y sus cuatro paquetes aparecen en «Fraccionamiento».</li>
+		<li>El resto de los botones muestra un aviso que dice qué se abriría. «Reiniciar» vuelve al estado inicial.</li>
+	</ul>
+
+	<h2>Las tres variantes</h2>
+	<p>Cambian la disposición del tablero, la superficie del detalle y el carácter visual (radios, sombras, densidad).</p>
+	<div class="vars">
+		<div class="var">
+			<span class="tag">A · Lista densa</span>
+			<h3>Todo el tablero en una columna de filas</h3>
+			<ul>
+				<li>Sin tarjetas ni sombras. Cada estación es un título con su número y una regla.</li>
+				<li>Un pendiente por línea: código, tipo, estado, datos, espera y botón.</li>
+				<li>Detalle en un diálogo centrado, con «Otras acciones» y «Relacionados» lado a lado.</li>
+				<li>Radios chicos y botones bajos.</li>
+			</ul>
+			<p class="cost"><b>A favor:</b> entra más en pantalla; se lee de arriba abajo en orden de proceso. <b>En contra:</b> es la que más se aleja del aspecto actual del admin.</p>
+			<a class="btn btn-primary" href="variante-a.html">Abrir A</a>
+		</div>
+		<div class="var">
+			<span class="tag">B · Tarjetas</span>
+			<h3>Una tarjeta por estación, una por pendiente</h3>
+			<ul>
+				<li>Cada estación lleva ícono, descripción y contador.</li>
+				<li>Los pendientes van en grilla, con el botón a todo el ancho de su tarjeta.</li>
+				<li>Detalle en dos columnas: datos a la izquierda; siguiente paso, otras acciones y relacionados a la derecha.</li>
+				<li>Radios grandes, botones redondos y sombra suave, como las tarjetas de hoy.</li>
+			</ul>
+			<p class="cost"><b>A favor:</b> botones grandes y fáciles de tocar; continúa el aspecto actual. <b>En contra:</b> es la más larga: con los datos de ejemplo ocupa algo más de tres pantallas, contra dos de A.</p>
+			<a class="btn btn-primary" href="variante-b.html">Abrir B</a>
+		</div>
+		<div class="var">
+			<span class="tag">C · Riel de estaciones</span>
+			<h3>Contadores a la izquierda, una estación abierta</h3>
+			<ul>
+				<li>El riel muestra las seis estaciones y «Requiere atención» con su contador.</li>
+				<li>A la derecha solo se ve la estación elegida. En celular el riel es una tira arriba.</li>
+				<li>Detalle en una hoja lateral: el tablero queda a la vista detrás.</li>
+				<li>Radios y densidad intermedios.</li>
+			</ul>
+			<p class="cost"><b>A favor:</b> el estado de toda la operación se lee sin desplazarse. <b>En contra:</b> los pendientes de las otras estaciones quedan a un clic; al confirmar un comando, el registro pasa a una estación que no está abierta.</p>
+			<a class="btn btn-primary" href="variante-c.html">Abrir C</a>
+		</div>
+	</div>
+
+	<h2>Comparación</h2>
+	<div class="tbl"><table>
+		<thead><tr><th></th><th>A · Lista densa</th><th>B · Tarjetas</th><th>C · Riel</th></tr></thead>
+		<tbody>
+			<tr><td>Pendientes visibles a 1440 × 900</td><td>Atención, Pagos y Cierre</td><td>Atención y Pagos</td><td>Una estación entera y los siete contadores</td></tr>
+			<tr><td>Tablero en celular</td><td>Filas apiladas</td><td>Tarjetas apiladas</td><td>Tira de estaciones fija y una estación</td></tr>
+			<tr><td>Detalle</td><td>Diálogo centrado</td><td>Diálogo ancho de dos columnas</td><td>Hoja lateral</td></tr>
+			<tr><td>Detalle y diálogos en celular</td><td colspan="3">Hoja desde abajo, con scroll interno y los botones fijos al pie</td></tr>
+			<tr><td>«El pendiente se mueve solo»</td><td>Se ve en la misma página</td><td>Se ve en la misma página</td><td>Cambian los contadores; hay que abrir la estación</td></tr>
+			<tr><td>Distancia al admin de hoy</td><td>Alta</td><td>Baja</td><td>Media</td></tr>
+		</tbody>
+	</table></div>
+
+	<h2>Lo que es igual en las tres</h2>
+	<ul class="list">
+		<li>Orden fijo: «Requiere atención» primero y después Pagos, Cierre de la semana, Proveedor, En viaje, Fraccionamiento y Entrega.</li>
+		<li>Cada pendiente tiene un solo botón primario, su siguiente paso. Las demás acciones van en el menú «⋯», y las no disponibles aparecen plegadas con su motivo.</li>
+		<li>El código de cada registro abre su detalle sobre el tablero.</li>
+		<li>Detalle: estado, progreso, siguiente paso con su «Después», otras acciones, relacionados con enlace y pestañas de datos.</li>
+		<li>Pagos separa «por verificar» del grupo plegado «Esperando transferencia».</li>
+		<li>Entrega agrupa los paquetes listos por forma de entrega y ofrece «Armar envío» por grupo.</li>
+		<li>Colores: solo los tokens de <code>globals.css</code>. Etiquetas de estado y de acción: las de los <code>*.mappers.ts</code>, salvo «En tránsito» con tilde (hoy dice «En transito») y «Armar envío».</li>
+	</ul>
+
+	<h2>Lo que hay que decidir</h2>
+	<ul class="list">
+		<li><s>Qué variante se construye.</s> Resuelto: D.</li>
+		<li>El tope de tarjetas por grupo (hoy cuatro) y si lo que sobra arranca plegado.</li>
+		<li>Si las familias de acción y sus colores son las correctas, y el ícono de cada comando.</li>
+		<li>Si el botón del grupo de Entrega se llama «Armar envío». Hoy la acción se llama «Nuevo envío al cliente».</li>
+		<li>Si el grupo «Sin elección» de Entrega muestra el motivo en lugar de un botón, como está en el prototipo.</li>
+	</ul>
+</main>
+<script src="shared.js"></script>
+<script>document.querySelector("#legend").innerHTML = P.legend();</script>
+</body>
+</html>

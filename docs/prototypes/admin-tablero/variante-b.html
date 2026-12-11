@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoCo · Tablero de operación · B · Tarjetas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* B · Tarjetas: una tarjeta por estación y, adentro, una tarjeta por
+   pendiente con el botón a todo el ancho. Radios grandes y sombra suave. */
+:root { --r-surface: 22px; --r-ctl: 999px; --row-py: 14px; --shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent), 0 8px 24px -16px color-mix(in oklch, var(--foreground) 30%, transparent); }
+.device, .main { background: var(--muted); }
+.board { display: flex; flex-direction: column; gap: 16px; }
+.station { padding: 18px 20px 20px; border-radius: var(--r-surface); background: var(--card); box-shadow: var(--shadow); }
+.st-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.st-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-soft-foreground); }
+.st-head h2 { font-weight: 600; font-size: 16px; }
+.st-head p { color: var(--muted-foreground); font-size: 13px; }
+.st-head .count { margin-left: auto; }
+.attention { background: color-mix(in oklch, var(--destructive) 5%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--destructive) 25%, var(--card)); }
+.attention .st-ico { background: color-mix(in oklch, var(--destructive) 14%, var(--card)); color: var(--destructive); }
+.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.row, .rows > .row:first-child { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.row-main { gap: 6px; }
+.row-id { justify-content: space-between; }
+.row-id .kind { order: 3; flex-basis: 100%; color: var(--foreground); font-weight: 600; font-size: 14px; }
+.row-actions { min-width: 0; margin-top: auto; }
+.row-actions .btn-primary { flex: 1; }
+.row-actions .btn-icon { border-color: var(--border); }
+.row-blocked { max-width: none; text-align: left; }
+.none { padding: 0; }
+.closing { padding: 0; }
+.stats > div { padding: 12px 14px; border-radius: 16px; background: var(--muted); }
+.fold { margin-top: 14px; }
+.fold .rows { margin-top: 10px; }
+/* Detalle en dos columnas: datos a la izquierda, acciones a la derecha. */
+.detail { width: min(940px, calc(100% - 32px)); }
+.d-body { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "progress progress" "data next" "data others" "data related"; grid-template-rows: auto auto auto 1fr; }
+.d-next-row .btn { width: 100%; }
+.d-others, .d-related { padding: 14px 16px; border-radius: var(--r-surface); background: var(--muted); }
+@container device (max-width: 760px) {
+	.station { padding: 16px; }
+	.st-head p { display: none; }
+	.d-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "progress" "next" "others" "related" "data"; grid-template-rows: none; }
+}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<script>
+const station = (s, extra = "") => `<section class="station ${extra}">
+	<header class="st-head"><span class="st-ico">${P.ico(s.icon)}</span><div><h2>${s.n ? `${s.n}. ` : ""}${s.title}</h2><p>${s.desc}</p></div><span class="count${s.count ? "" : " is-zero"}">${s.count}</span>${P.viewAll(s)}</header>
+	${s.body}
+</section>`;
+
+P.mount({
+	key: "b",
+	board: (m) => m.total === 0
+		? P.allClear()
+		: `<div class="board">${m.attention.count ? station(m.attention, "attention") : ""}${m.stations.map((s) => station(s)).join("")}</div>`,
+});
+</script>
+</body>
+</html>

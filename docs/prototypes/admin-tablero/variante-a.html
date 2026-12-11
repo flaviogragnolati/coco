@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoCo · Tablero de operación · A · Lista densa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* A · Lista densa: una columna sobre superficie plana. Sin tarjetas ni sombras;
+   las estaciones se separan con una regla y el número de orden. */
+:root { --r-surface: 10px; --r-ctl: 8px; --r-badge: 6px; --row-py: 9px; }
+.board { display: flex; flex-direction: column; gap: 28px; }
+.st-head { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--foreground); }
+.st-n { font: 500 12px var(--mono); color: var(--muted-foreground); }
+.st-head h2 { font-weight: 600; font-size: 15px; }
+.st-head .viewall { margin-left: auto; }
+.attention .st-head { border-color: var(--destructive); }
+.attention .st-head h2 { color: var(--destructive); }
+/* Una línea por pendiente: código, tipo, datos y estado en la misma fila. */
+.row { grid-template-columns: minmax(0, 1fr) 190px auto; }
+.row-main { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.row-title { order: -1; }
+.reason { flex-basis: 100%; }
+.row-actions { min-width: 176px; }
+.closing { padding-block: 14px; }
+.stats dd { font-size: 17px; }
+@container device (max-width: 760px) {
+	.board { gap: 22px; }
+	.row { grid-template-columns: minmax(0, 1fr); padding-block: 12px; }
+}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<script>
+const station = (s, extra = "") => `<section class="station ${extra}">
+	<header class="st-head">${s.n ? `<span class="st-n">${String(s.n).padStart(2, "0")}</span>` : ""}<h2>${s.title}</h2><span class="count${s.count ? "" : " is-zero"}">${s.count}</span>${P.viewAll(s)}</header>
+	${s.body}
+</section>`;
+
+P.mount({
+	key: "a",
+	smallButtons: true,
+	board: (m) => m.total === 0
+		? P.allClear()
+		: `<div class="board">${m.attention.count ? station(m.attention, "attention") : ""}${m.stations.map((s) => station(s)).join("")}</div>`,
+});
+</script>
+</body>
+</html>

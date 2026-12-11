@@ -1,0 +1,31 @@
+schema_version: "1.0"
+stage_result:
+  skill_id: "q-code-implement"
+  mode: "standalone"
+  outcome: "completed_with_warnings"
+  authored_outputs: []
+  derived_outputs: []
+  updated_outputs:
+    - "docs/plans/admin-tablero-de-operacion.md"
+    - "CONTEXT.md"
+  references_added:
+    - "docs/prototypes/admin-tablero/index.html"
+  traceability_delta:
+    - "T0.1 -> docs/prototypes/admin-tablero/"
+  decisions_added_or_updated:
+    - "Variante visual D (B + lista de A + detalle de C)"
+    - "Identificacion de entidades con icono unico"
+    - "Lenguaje de acciones con icono y familia de color"
+  risks_added_or_updated: []
+  stale_artifacts: []
+  blockers: []
+  warnings:
+    - "Fase 0 cerrada con la variante D; tope de 4 tarjetas, familias y alcance entran como valores por defecto (seccion 15)."
+    - "Mini review: q-review-code pass; q-review-comments pass with findings, aplicados."
+    - "Riesgo residual: verificado solo en Chromium; la tipografia depende de Google Fonts."
+  required_user_actions: []
+  next_recommended_action: "Ejecutar las fases 1 y 3; la fase 2 ya no esta bloqueada."
+orchestration:
+  mode: "standalone"
+  global_state_updated: false
+  reconciliation_required: true
