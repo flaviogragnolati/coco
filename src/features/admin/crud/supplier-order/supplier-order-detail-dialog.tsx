@@ -7,12 +7,7 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from "~/components/ui/accordion";
-import { Button } from "~/components/ui/button";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "~/components/ui/tooltip";
+import { CrudAvailableAction } from "~/features/admin/crud/_components/crud-available-action";
 import { IdTooltip } from "~/features/admin/crud/_components/crud-cell-tooltips";
 import {
 	DetailDiagnosticList,
@@ -25,7 +20,15 @@ import {
 	DetailSectionTitle,
 } from "~/features/admin/crud/_components/crud-detail";
 import { CrudDetailDialogShell } from "~/features/admin/crud/_components/crud-detail-dialog-shell";
+import {
+	type OpenRecord,
+	RecordNextStep,
+	RecordOtherActions,
+	RecordProgress,
+	RecordRelated,
+} from "~/features/admin/crud/_components/crud-record-detail";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import {
 	lotItemStatusConfig,
 	lotStatusConfig,
@@ -35,10 +38,13 @@ import type {
 	SupplierOrderDetail,
 } from "~/shared/common/admin-crud/supplier-order.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
 import {
 	supplierOrderActionLabelMap,
+	supplierOrderActionPresentation,
 	supplierOrderStatusConfig,
 } from "./supplier-order.mappers";
+import { supplierOrderProgress } from "./supplier-order.progress";
 
 type SupplierOrderLotItem =
 	SupplierOrderDetail["lots"][number]["lotItems"][number];
@@ -84,7 +90,7 @@ function Resumen({ order }: { order: SupplierOrderDetail }) {
 	return (
 		<div className="flex flex-col gap-3">
 			<DetailMetrics
-				columns={3}
+				columns={2}
 				items={[
 					{
 						label: "Líneas activas",
@@ -96,7 +102,7 @@ function Resumen({ order }: { order: SupplierOrderDetail }) {
 			/>
 
 			<DetailSection title="Datos de la orden">
-				<DetailGrid columns={4}>
+				<DetailGrid columns={2}>
 					<DetailField
 						hint={<IdTooltip id={order.supplier.id} label="Proveedor" />}
 						label="Proveedor"
@@ -105,19 +111,6 @@ function Resumen({ order }: { order: SupplierOrderDetail }) {
 					</DetailField>
 					<DetailField label="Referencia externa">
 						{order.externalReference ?? "—"}
-					</DetailField>
-					<DetailField label="Operación">
-						{order.operations.length === 0 ? (
-							<span className="font-normal text-muted-foreground">
-								Sin operación
-							</span>
-						) : (
-							<span className="flex flex-col gap-0.5">
-								{order.operations.map((operation) => (
-									<span key={operation.id}>{operation.code}</span>
-								))}
-							</span>
-						)}
 					</DetailField>
 					<Fechas order={order} />
 				</DetailGrid>
@@ -154,7 +147,7 @@ function LineaDemanda({
 						</span>
 					</div>
 				</div>
-				<div className="flex items-center gap-3">
+				<div className="flex flex-wrap items-center justify-end gap-3">
 					<div className="text-right">
 						<p className="font-semibold text-sm tabular-nums">
 							{lotItem.quantity}{" "}
@@ -168,14 +161,13 @@ function LineaDemanda({
 						</p>
 					</div>
 					{onCancelLine && lotItem.status !== "cancelled" ? (
-						<Button
+						<CrudAvailableAction
+							enabled
+							label={supplierOrderActionLabelMap.cancelLine}
 							onClick={() => onCancelLine(lotItem)}
+							presentation={supplierOrderActionPresentation.cancelLine}
 							size="sm"
-							type="button"
-							variant="outline"
-						>
-							Cancelar línea
-						</Button>
+						/>
 					) : null}
 				</div>
 			</div>
@@ -186,7 +178,7 @@ function LineaDemanda({
 				<ul className="mt-3 flex flex-col divide-y border-t text-xs">
 					{lotItem.demandAllocations.map((allocation) => (
 						<li
-							className="grid items-center gap-x-3 gap-y-1 py-2 last:pb-0 md:grid-cols-[2rem_1fr_5rem_14rem]"
+							className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 last:pb-0"
 							key={allocation.id}
 						>
 							{/* Absorption order: who a cut takes from first (LIFO by payment). */}
@@ -194,15 +186,15 @@ function LineaDemanda({
 								#{allocation.absorptionOrder + 1}
 							</span>
 							<Link
-								className="font-medium font-mono underline-offset-4 hover:underline"
+								className="break-all font-medium font-mono underline-offset-4 hover:underline"
 								href={`/admin/tracking?cartItemId=${allocation.cartItem.id}`}
 							>
 								{allocation.cartItem.cart.code} / {allocation.cartItem.code}
 							</Link>
-							<span className="tabular-nums md:text-right">
+							<span className="text-right tabular-nums">
 								{allocation.quantity}
 							</span>
-							<span className="text-muted-foreground">
+							<span className="col-span-2 col-start-2 text-muted-foreground">
 								{allocation.paidAt
 									? `Pagado ${formatDateTimeShort(new Date(allocation.paidAt))}`
 									: "Sin pago resuelto"}
@@ -258,117 +250,52 @@ function Lineas({
 	);
 }
 
-/**
- * Footer actions come straight from the server's `availableActions`. The UI
- * never re-derives the ladder rules — duplicating them is exactly the dual-truth
- * problem the shared transition module exists to end.
- */
-function ActionButton({
-	action,
-	enabled,
-	reason,
-	destructive,
-	onClick,
-}: {
-	action: SupplierOrderCommandKey;
-	enabled: boolean;
-	reason?: string;
-	destructive?: boolean;
-	onClick: () => void;
-}) {
-	const label = supplierOrderActionLabelMap[action];
-
-	if (enabled) {
-		return (
-			<Button
-				onClick={onClick}
-				type="button"
-				variant={destructive ? "destructive" : "outline"}
-			>
-				{label}
-			</Button>
-		);
-	}
-
-	return (
-		<Tooltip>
-			<TooltipTrigger asChild>
-				{/* `aria-disabled` rather than `disabled`: the control has to stay
-				    hoverable and focusable for the tooltip to explain itself. */}
-				<Button
-					aria-disabled
-					className="opacity-50"
-					onClick={(event) => event.preventDefault()}
-					type="button"
-					variant={destructive ? "destructive" : "outline"}
-				>
-					{label}
-				</Button>
-			</TooltipTrigger>
-			<TooltipContent>{reason ?? "Acción no disponible"}</TooltipContent>
-		</Tooltip>
-	);
-}
-
 export function SupplierOrderDetailDialog({
 	open,
 	supplierOrder,
 	isLoading,
 	errorMessage,
 	onOpenChange,
-	onRequest,
-	onConfirm,
-	onRegisterDispatch,
-	onCancel,
-	onCancelLine,
+	onCommand,
+	onOpenRecord,
 }: {
 	open: boolean;
 	supplierOrder?: SupplierOrderDetail;
 	isLoading: boolean;
 	errorMessage?: string;
 	onOpenChange: (open: boolean) => void;
-	onRequest: () => void;
-	onConfirm: () => void;
-	onRegisterDispatch: () => void;
-	onCancel: () => void;
-	onCancelLine: (lotItem: SupplierOrderLotItem) => void;
+	onCommand: (
+		key: SupplierOrderCommandKey,
+		options?: { lotItemId?: number },
+	) => void;
+	onOpenRecord?: OpenRecord;
 }) {
-	const actionHandlers: Record<SupplierOrderCommandKey, () => void> = {
-		request: onRequest,
-		confirm: onConfirm,
-		registerDispatch: onRegisterDispatch,
-		cancel: onCancel,
-		// The line-level entry is informational in the footer: cancelling a line is
-		// driven from the line's own button inside the accordion.
-		cancelLine: () => undefined,
+	const split = supplierOrder
+		? presentSplit(
+				splitRecordActions("supplierOrder", supplierOrder),
+				supplierOrderActionLabelMap,
+				supplierOrderActionPresentation,
+			)
+		: null;
+	const nextStep = split?.nextStep ?? null;
+	const canCancelLine =
+		supplierOrder?.availableActions.find(
+			(entry) => entry.action === "cancelLine",
+		)?.enabled ?? false;
+
+	// Only a key the server declared for this order is ever run.
+	const runDeclared = (key: string) => {
+		const entry = supplierOrder?.availableActions.find(
+			(candidate) => candidate.action === key,
+		);
+		if (entry) onCommand(entry.action);
 	};
 
 	return (
 		<CrudDetailDialogShell
 			description="Líneas, demanda asignada y acciones sobre la orden."
+			entity="supplierOrder"
 			errorMessage={errorMessage}
-			eyebrow="Orden de proveedor"
-			footer={
-				<>
-					{supplierOrder
-						? supplierOrder.availableActions
-								.filter((entry) => entry.action !== "cancelLine")
-								.map((entry) => (
-									<ActionButton
-										action={entry.action}
-										destructive={entry.action === "cancel"}
-										enabled={entry.enabled}
-										key={entry.action}
-										onClick={actionHandlers[entry.action]}
-										reason={entry.reason}
-									/>
-								))
-						: null}
-					<Button onClick={() => onOpenChange(false)} type="button">
-						Cerrar
-					</Button>
-				</>
-			}
 			isLoading={isLoading}
 			onOpenChange={onOpenChange}
 			open={open}
@@ -379,21 +306,56 @@ export function SupplierOrderDetailDialog({
 					/>
 				) : null
 			}
+			surface="sheet"
 			title={
 				supplierOrder ? supplierOrder.code : "Detalle de orden de proveedor"
 			}
 		>
-			{supplierOrder ? (
+			{supplierOrder && split ? (
 				<div className="flex flex-col gap-4">
+					<RecordProgress progress={supplierOrderProgress(supplierOrder)} />
+					<RecordNextStep
+						nextStep={nextStep}
+						onRun={() => {
+							if (nextStep) onCommand(nextStep.key);
+						}}
+					/>
+					<RecordOtherActions
+						// A line cancel means nothing without its line: it runs from the lines below.
+						actions={split.others.filter(
+							(action) => action.key !== "cancelLine",
+						)}
+						onSelect={runDeclared}
+					/>
+					<RecordRelated
+						groups={[
+							{
+								label: "Operación",
+								refs: supplierOrder.operations.map((operation) => ({
+									entity: "operation",
+									code: operation.code,
+									id: operation.id,
+								})),
+							},
+							{
+								label: "Lotes",
+								refs: supplierOrder.lots.map((lot) => ({
+									entity: "lot",
+									code: lot.code,
+									id: lot.id,
+								})),
+							},
+						]}
+						onOpenRecord={onOpenRecord}
+					/>
 					<Resumen order={supplierOrder} />
 					<section className="flex flex-col gap-1">
 						<DetailSectionTitle>Líneas por lote</DetailSectionTitle>
 						<Lineas
 							onCancelLine={
-								supplierOrder.availableActions.find(
-									(entry) => entry.action === "cancelLine",
-								)?.enabled
-									? onCancelLine
+								canCancelLine
+									? (lotItem) =>
+											onCommand("cancelLine", { lotItemId: lotItem.id })
 									: undefined
 							}
 							order={supplierOrder}

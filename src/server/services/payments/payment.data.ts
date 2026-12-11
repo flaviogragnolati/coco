@@ -24,6 +24,7 @@ const userBriefSelect = {
 const userOrderBriefSelect = {
 	id: true,
 	code: true,
+	cart: { select: { id: true, code: true } },
 	status: true,
 	user: {
 		select: userBriefSelect,

@@ -1,6 +1,8 @@
 "use client";
 
 import { CircleCheckBigIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Surface } from "~/components/ui/surface";
 import {
@@ -18,12 +20,21 @@ import { useShipmentCommands } from "~/features/admin/crud/shipment/shipment-com
 import { supplierOrderActionLabelMap } from "~/features/admin/crud/supplier-order/supplier-order.mappers";
 import { useSupplierOrderCommands } from "~/features/admin/crud/supplier-order/supplier-order-commands";
 import {
+	type AdminEntity,
+	entityDetailHref,
+} from "~/features/admin/shell/entity-icons";
+import {
 	formatClosingDate,
 	formatTimeUntilClosing,
 } from "~/shared/common/weekly-closing";
 import { api } from "~/trpc/react";
 import { AttentionBlock, attentionCount } from "./attention-block";
 import type { BoardRowHandlers } from "./board-pending-row";
+import {
+	type BoardRecord,
+	BoardRecordSheet,
+	isSheetEntity,
+} from "./board-record-sheet";
 import { DeliveryStation, deliveryCount } from "./delivery-station";
 import {
 	FractionationStation,
@@ -57,11 +68,17 @@ export function OperationBoard() {
 		refetchOnWindowFocus: true,
 	});
 
+	const router = useRouter();
+	const [record, setRecord] = useState<BoardRecord | null>(null);
+
 	const payments = usePaymentCommands();
 	const operations = useOperationCommands();
 	const supplierOrders = useSupplierOrderCommands();
 	const shipments = useShipmentCommands();
-	const packages = usePackageCommands();
+	// Fractionating or splitting replaces the package the sheet may be showing.
+	const packages = usePackageCommands({
+		onPackagesReplaced: () => setRecord(null),
+	});
 	const rollOvers = useRollOverCommands();
 
 	const onAction = (row: BoardRow, key: string) => {
@@ -94,8 +111,25 @@ export function OperationBoard() {
 		}
 	};
 
+	const openRecord = (entity: AdminEntity, id: number) => {
+		if (isSheetEntity(entity)) setRecord({ entity, id });
+		else router.push(entityDetailHref(entity, id));
+	};
+
 	const dialogs = (
 		<>
+			<BoardRecordSheet
+				commands={{
+					operation: operations.run,
+					supplierOrder: supplierOrders.run,
+					package: packages.run,
+					shipment: shipments.run,
+					resolveRollOver: rollOvers.resolve,
+				}}
+				onClose={() => setRecord(null)}
+				onOpenRecord={openRecord}
+				record={record}
+			/>
 			{payments.dialogs}
 			{operations.dialogs}
 			{supplierOrders.dialogs}
@@ -112,7 +146,10 @@ export function OperationBoard() {
 	const board = boardQuery.data;
 	const { stations } = board;
 	const now = board.generatedAt;
-	const handlers: BoardRowHandlers = { onAction };
+	const handlers: BoardRowHandlers = {
+		onAction,
+		onOpen: (row) => openRecord(row.entity, row.id),
+	};
 
 	const total =
 		attentionCount(board.attention) +

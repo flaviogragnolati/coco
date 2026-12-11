@@ -1,21 +1,18 @@
 "use client";
 
-import {
-	BanIcon,
-	ClipboardCheckIcon,
-	EyeIcon,
-	RefreshCwIcon,
-	Trash2Icon,
-} from "lucide-react";
+import { EyeIcon } from "lucide-react";
 
 import {
 	DateTooltip,
 	IdTooltip,
 } from "~/features/admin/crud/_components/crud-cell-tooltips";
+import { NextStepButton } from "~/features/admin/crud/_components/crud-next-step";
 import { CrudRowActions } from "~/features/admin/crud/_components/crud-row-actions";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
 import { OperationalDiagnosticBadge } from "~/features/admin/crud/_components/operational-diagnostic-badge";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import type {
 	CrudColumn,
 	CrudRowAction,
@@ -25,8 +22,10 @@ import type {
 	OperationListItem,
 } from "~/shared/common/admin-crud/operation.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
 import {
 	operationActionLabelMap,
+	operationActionPresentation,
 	operationStatusConfig,
 	operationStrategyConfig,
 } from "./operation.mappers";
@@ -55,7 +54,7 @@ const operationColumns: CrudColumn<OperationListItem>[] = [
 		className: "min-w-40",
 		cell: (operation) => (
 			<div className="flex flex-col gap-0.5">
-				<span className="font-medium text-foreground">{operation.code}</span>
+				<EntityRef code={operation.code} entity="operation" />
 				<IdTooltip id={operation.id} label="Operación" />
 			</div>
 		),
@@ -141,22 +140,40 @@ const operationColumns: CrudColumn<OperationListItem>[] = [
 
 const commandKeys = ["execute", "cancel", "rerun", "delete"] as const;
 
-const commandIcons: Record<OperationCommandKey, typeof BanIcon> = {
-	execute: ClipboardCheckIcon,
-	cancel: BanIcon,
-	rerun: RefreshCwIcon,
-	delete: Trash2Icon,
-};
-
 export function OperationTable({
 	operations,
 	onView,
 	onCommand,
+	onNextStep,
 }: {
 	operations: OperationListItem[];
 	onView: (operation: OperationListItem) => void;
 	onCommand: (operation: OperationListItem, key: OperationCommandKey) => void;
+	onNextStep: (operation: OperationListItem, key: OperationCommandKey) => void;
 }) {
+	const columns: CrudColumn<OperationListItem>[] = [
+		...operationColumns,
+		{
+			key: "nextStep",
+			header: "Siguiente paso",
+			cell: (operation) => {
+				const { nextStep } = presentSplit(
+					splitRecordActions("operation", operation),
+					operationActionLabelMap,
+					operationActionPresentation,
+				);
+
+				return nextStep ? (
+					<NextStepButton
+						action={nextStep}
+						onRun={() => onNextStep(operation, nextStep.key)}
+						size="sm"
+					/>
+				) : null;
+			},
+		},
+	];
+
 	// Built from the server's `availableActions`: the row menu re-derives no
 	// legality rule of its own, it only renders what the server declared.
 	const actions = (
@@ -174,10 +191,10 @@ export function OperationTable({
 
 			return {
 				label: operationActionLabelMap[key],
-				icon: commandIcons[key],
+				icon: operationActionPresentation[key].icon,
 				onSelect: (item: OperationListItem) => onCommand(item, key),
 				disabled: () => !state?.enabled,
-				destructive: key !== "rerun",
+				destructive: operationActionPresentation[key].family === "destructive",
 				hint: state?.enabled ? undefined : state?.reason,
 			};
 		}),
@@ -190,7 +207,7 @@ export function OperationTable({
 					<CrudRowActions actions={actions(operation)} item={operation} />
 				</div>
 			)}
-			columns={operationColumns}
+			columns={columns}
 			getRowAriaLabel={(operation) => `Ver operación ${operation.code}`}
 			getRowKey={(operation) => operation.id}
 			items={operations}

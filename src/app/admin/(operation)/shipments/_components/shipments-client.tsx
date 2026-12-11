@@ -177,6 +177,7 @@ export function ShipmentsClient({
 
 		return (
 			<ShipmentTable
+				onNextStep={(shipment, key) => commands.run(key, shipment.id)}
 				onSelect={(shipment: ShipmentListItem) =>
 					setSelectedShipmentId(shipment.id)
 				}

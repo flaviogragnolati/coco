@@ -54,6 +54,7 @@ import {
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
 import { sortByDate } from "~/features/admin/crud/_lib/crud-list-sort";
 import {
 	formatAttemptRefs,
@@ -138,7 +139,13 @@ function AttemptDetail({
 				<CardTitle>Detalle del intento #{attempt.id}</CardTitle>
 				<CardDescription>
 					{formatAdminOrderLabel(attempt.userOrder)} ·{" "}
-					{attempt.userOrder.user.email}
+					{attempt.userOrder.user.email} ·{" "}
+					<EntityRef
+						code={attempt.userOrder.cart.code}
+						entity="cart"
+						id={attempt.userOrder.cart.id}
+						size="sm"
+					/>
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">

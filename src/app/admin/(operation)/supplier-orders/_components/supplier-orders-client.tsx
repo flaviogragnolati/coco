@@ -147,6 +147,7 @@ export function SupplierOrdersClient({
 
 		return (
 			<SupplierOrderTable
+				onNextStep={(order, key) => commands.run(key, order.id)}
 				onSelect={(order: SupplierOrderListItem) =>
 					setSelectedOrderId(order.id)
 				}
@@ -312,16 +313,10 @@ export function SupplierOrdersClient({
 			<SupplierOrderDetailDialog
 				errorMessage={detailQuery.error?.message}
 				isLoading={detailQuery.isFetching}
-				onCancel={() => runCommand("cancel")}
-				onCancelLine={(lotItem) =>
-					runCommand("cancelLine", { lotItemId: lotItem.id })
-				}
-				onConfirm={() => runCommand("confirm")}
+				onCommand={runCommand}
 				onOpenChange={(open) => {
 					if (!open) setSelectedOrderId(null);
 				}}
-				onRegisterDispatch={() => runCommand("registerDispatch")}
-				onRequest={() => runCommand("request")}
 				open={selectedOrderId !== null}
 				supplierOrder={detailQuery.data}
 			/>

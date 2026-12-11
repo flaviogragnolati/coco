@@ -89,6 +89,7 @@ export const paymentAttemptListItemSchema = z.object({
 	userOrder: z.object({
 		id: z.number().int().positive(),
 		code: z.string(),
+		cart: z.object({ id: z.number().int().positive(), code: z.string() }),
 		status: z.enum([
 			"pending",
 			"processing",
@@ -179,6 +180,7 @@ export const paymentEventListItemSchema = z.object({
 			userOrder: z.object({
 				id: z.number().int().positive(),
 				code: z.string(),
+				cart: z.object({ id: z.number().int().positive(), code: z.string() }),
 				user: z.object({
 					id: z.string(),
 					name: z.string(),

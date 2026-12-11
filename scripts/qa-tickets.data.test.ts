@@ -131,8 +131,8 @@ function seedSource() {
 }
 
 describe("qaTicketSeedEntries", () => {
-	it("transcribes 68 active tests: codes 1-67 except the retired 15 and 17, then the tutorial cases 113-115", () => {
-		// 68-112 were created from the admin board; the seed must never reuse them.
+	it("transcribes 75 active tests: codes 1-67 except the retired 15 and 17, the tutorial cases 113-115 and the operation board cases 146-152", () => {
+		// 68-112 and 116-145 were created from the admin board; the seed must never reuse them.
 		const codes = qaTicketSeedEntries.map((entry) => entry.code);
 		const expected = [
 			...Array.from({ length: 67 }, (_, index) => index + 1).filter(
@@ -141,9 +141,10 @@ describe("qaTicketSeedEntries", () => {
 			113,
 			114,
 			115,
+			...Array.from({ length: 7 }, (_, index) => index + 146),
 		];
 
-		expect(qaTicketSeedEntries).toHaveLength(68);
+		expect(qaTicketSeedEntries).toHaveLength(75);
 		expect(codes).toEqual(expected);
 		expect(new Set(codes).size).toBe(codes.length);
 	});

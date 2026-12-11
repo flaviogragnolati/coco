@@ -231,6 +231,7 @@ function payment(id: number, declaredAt: Date | null): PaymentAttemptListItem {
 		userOrder: {
 			id,
 			code: `ORD-${id}`,
+			cart: { id, code: `CART-${id}` },
 			status: "pending",
 			user: { id: "u", name: "Cliente", email: "cliente@example.com" },
 		},

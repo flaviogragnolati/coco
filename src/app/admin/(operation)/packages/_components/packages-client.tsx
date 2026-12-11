@@ -175,6 +175,7 @@ export function PackagesClient({
 
 		return (
 			<PackageTable
+				onNextStep={(pkg, command) => commands.run(command, pkg.id)}
 				onSelect={(pkg: PackageListItem) => setSelectedPackageId(pkg.id)}
 				packages={packages}
 			/>

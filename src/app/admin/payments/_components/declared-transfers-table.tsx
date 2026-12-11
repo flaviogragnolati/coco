@@ -1,13 +1,17 @@
 "use client";
 
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
+import { NextStepButton } from "~/features/admin/crud/_components/crud-next-step";
 import {
 	CrudEmptyState,
 	CrudErrorState,
 	CrudLoadingState,
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import {
+	paymentActionLabelMap,
+	paymentActionPresentation,
+} from "~/features/admin/crud/_lib/command-presentation";
 import { reportedBeforeClosing } from "~/features/admin/crud/payment/payment.mappers";
 import type { CrudColumn } from "~/shared/common/admin-crud/crud.types";
 import type { PaymentAttemptListItem } from "~/shared/common/admin-crud/payment.types";
@@ -111,9 +115,16 @@ export function DeclaredTransfersTable({
 			key: "actions",
 			header: "",
 			cell: (item) => (
-				<Button onClick={() => onVerify(item)} size="sm" type="button">
-					Verificar
-				</Button>
+				<NextStepButton
+					action={{
+						key: "verify",
+						label: paymentActionLabelMap.verify,
+						presentation: paymentActionPresentation.verify,
+						enabled: true,
+					}}
+					onRun={() => onVerify(item)}
+					size="sm"
+				/>
 			),
 		},
 	];

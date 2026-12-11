@@ -156,6 +156,7 @@ export function OperationsClient({
 		return (
 			<OperationTable
 				onCommand={(operation, key) => commands.run(key, operation.id)}
+				onNextStep={(operation, key) => commands.run(key, operation.id)}
 				onView={handleView}
 				operations={operations}
 			/>

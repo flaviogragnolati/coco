@@ -1,11 +1,6 @@
 "use client";
 
-import {
-	BoxesIcon,
-	ClipboardListIcon,
-	HistoryIcon,
-	RotateCcwIcon,
-} from "lucide-react";
+import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -17,102 +12,112 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { IdTooltip } from "~/features/admin/crud/_components/crud-cell-tooltips";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "~/components/ui/dialog";
-import { Skeleton } from "~/components/ui/skeleton";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "~/components/ui/tooltip";
-import {
-	DateTooltip,
-	IdTooltip,
-} from "~/features/admin/crud/_components/crud-cell-tooltips";
-import {
+	DetailDatesField,
 	DetailDiagnosticList,
 	DetailEmpty,
+	DetailField,
+	DetailGrid,
 	DetailItem,
 	DetailMetrics,
 	DetailSection,
 } from "~/features/admin/crud/_components/crud-detail";
+import { CrudDetailDialogShell } from "~/features/admin/crud/_components/crud-detail-dialog-shell";
 import { JsonPreview } from "~/features/admin/crud/_components/crud-json-preview";
 import {
-	CrudErrorState,
-	CrudLoadingState,
-} from "~/features/admin/crud/_components/crud-state";
+	type OpenRecord,
+	RecordNextStep,
+	RecordOtherActions,
+	RecordProgress,
+	RecordRelated,
+	type RelatedGroup,
+} from "~/features/admin/crud/_components/crud-record-detail";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import {
 	lotItemStatusConfig,
 	lotStatusConfig,
 } from "~/features/admin/crud/lot/lot.mappers";
 import { supplierOrderStatusConfig } from "~/features/admin/crud/supplier-order/supplier-order.mappers";
+import { entityIcon } from "~/features/admin/shell/entity-icons";
 import type {
 	OperationCommandKey,
 	OperationDetail,
 } from "~/shared/common/admin-crud/operation.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
 import {
 	operationActionLabelMap,
+	operationActionPresentation,
 	operationStatusConfig,
 	operationStrategyConfig,
 	rollOverStageLabelMap,
 	rollOverStatusConfig,
 } from "./operation.mappers";
+import { operationProgress } from "./operation.progress";
 
 type OperationRollOver = OperationDetail["rollOvers"][number];
 
 type OperationLot = OperationDetail["lots"][number];
 
-function Header({ operation }: { operation: OperationDetail }) {
+function Datos({ operation }: { operation: OperationDetail }) {
 	return (
-		<div className="flex flex-col gap-2">
-			<div className="flex flex-wrap items-center gap-2">
-				<StatusChip config={operationStatusConfig[operation.status]} />
-				<StatusChip config={operationStrategyConfig[operation.strategy]} />
-				<Badge variant="outline">
-					{operation.includeRollOver ? "Con rollovers" : "Sin rollovers"}
-				</Badge>
-				<IdTooltip id={operation.id} label="Operación" />
-			</div>
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-				<span className="flex items-center gap-1">
-					Creada <DateTooltip value={operation.createdAt} />
-				</span>
-				<span className="flex items-center gap-1">
-					{operation.finishedAt ? (
-						<>
-							Finalizada <DateTooltip value={operation.finishedAt} />
-						</>
-					) : (
-						"Sin finalizar"
-					)}
-				</span>
-				<span>
-					Ventana {formatDateTimeShort(operation.from)} —{" "}
-					{formatDateTimeShort(operation.to)}
-				</span>
-				<span>Destino {operation.destination?.name ?? "sin destino"}</span>
-				{operation.triggeredByUser ? (
-					<span>por {operation.triggeredByUser.name}</span>
+		<DetailSection title="Datos de la operación">
+			<DetailGrid columns={2}>
+				<DetailField
+					hint={`hasta ${formatDateTimeShort(operation.to)}`}
+					label="Ventana"
+				>
+					{formatDateTimeShort(operation.from)}
+				</DetailField>
+				<DetailField
+					hint={
+						operation.destination ? (
+							<IdTooltip id={operation.destination.id} label="Destino" />
+						) : undefined
+					}
+					label="Destino"
+				>
+					{operation.destination?.name ?? "Sin destino"}
+				</DetailField>
+				<DetailDatesField
+					createdAt={operation.createdAt}
+					feminine
+					updatedAt={operation.updatedAt}
+				/>
+				<DetailField
+					hint={
+						operation.triggeredByUser
+							? `por ${operation.triggeredByUser.name}`
+							: undefined
+					}
+					label="Finalización"
+				>
+					<span className="font-normal">
+						{operation.finishedAt
+							? `Finalizada ${formatDateTimeShort(operation.finishedAt)}`
+							: "Sin finalizar"}
+					</span>
+				</DetailField>
+				<DetailField label="Identificador">
+					<IdTooltip id={operation.id} label="Operación" />
+				</DetailField>
+				{operation.notes ? (
+					<DetailField className="sm:col-span-2" label="Notas">
+						<span className="font-normal">{operation.notes}</span>
+					</DetailField>
 				) : null}
-			</div>
-			{operation.notes ? (
-				<p className="text-sm/relaxed">{operation.notes}</p>
-			) : null}
-		</div>
+			</DetailGrid>
+		</DetailSection>
 	);
 }
 
 function Metrics({ operation }: { operation: OperationDetail }) {
 	return (
 		<DetailMetrics
+			columns={2}
 			items={[
 				{
 					label: "Elegible",
@@ -149,81 +154,70 @@ function Diagnostics({ operation }: { operation: OperationDetail }) {
 	);
 }
 
-/**
- * Deep link into a list: `operationId` narrows it, `detailId` opens one row's
- * modal on top. The two are independent, so a row link carries both — closing
- * the modal leaves the reader on the operation's rows rather than on everything.
- */
-function operationEntityHref(path: string, id: number, operationId: number) {
-	return `${path}?detailId=${id}&operationId=${operationId}`;
-}
-
-/** Exits toward the lists that can show the rest of the story. */
-function RelatedLinks({ operation }: { operation: OperationDetail }) {
-	const links = [
-		{
-			key: "lots",
-			label: "Lotes de la operación",
-			href: `/admin/lots?operationId=${operation.id}`,
-			icon: BoxesIcon,
-		},
-		{
-			key: "supplier-orders",
-			label: "Órdenes de proveedor de la operación",
-			href: `/admin/supplier-orders?operationId=${operation.id}`,
-			icon: ClipboardListIcon,
-		},
-		{
-			key: "roll-overs",
-			label: "Rollovers de la operación",
-			href: `/admin/roll-overs?operationId=${operation.id}`,
-			icon: RotateCcwIcon,
-		},
-		{
-			key: "tracking",
-			label: "Tracking de la operación",
-			href: `/admin/tracking?operationId=${operation.id}`,
-			icon: HistoryIcon,
-		},
-	];
+/** Lists narrowed to the operation, for what has no record of its own here. */
+function ListLinks({ operation }: { operation: OperationDetail }) {
+	const RollOverIcon = entityIcon.rollOver;
 
 	return (
-		<DetailSection title="Relacionados">
-			<div className="flex flex-wrap items-center gap-2">
-				{links.map((link) => {
-					const Icon = link.icon;
-
-					return (
-						<Badge asChild key={link.key} variant="outline">
-							<Link href={link.href}>
-								<Icon data-icon="inline-start" />
-								{link.label}
-							</Link>
-						</Badge>
-					);
-				})}
-			</div>
-		</DetailSection>
+		<>
+			<Button asChild size="sm" variant="outline">
+				<Link href={`/admin/roll-overs?operationId=${operation.id}`}>
+					<RollOverIcon aria-hidden data-icon="inline-start" />
+					Ver rollovers
+				</Link>
+			</Button>
+			<Button asChild size="sm" variant="outline">
+				<Link href={`/admin/tracking?operationId=${operation.id}`}>
+					<HistoryIcon aria-hidden data-icon="inline-start" />
+					Ver tracking
+				</Link>
+			</Button>
+		</>
 	);
+}
+
+function relatedGroups(operation: OperationDetail): RelatedGroup[] {
+	return [
+		{
+			label: "Órdenes de proveedor",
+			refs: operation.supplierOrders.map((order) => ({
+				entity: "supplierOrder",
+				code: order.code,
+				id: order.id,
+				hint: supplierOrderStatusConfig[order.status].label,
+			})),
+		},
+		{
+			label: "Lotes",
+			refs: operation.lots.map((lot) => ({
+				entity: "lot",
+				code: lot.code,
+				id: lot.id,
+				hint: lotStatusConfig[lot.status].label,
+			})),
+		},
+	];
 }
 
 function LotSection({
 	lot,
-	operationId,
+	onOpenRecord,
 }: {
 	lot: OperationLot;
-	operationId: number;
+	onOpenRecord?: OpenRecord;
 }) {
 	return (
 		<DetailItem className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="flex flex-col gap-1">
-					<Link
-						className="font-medium font-mono underline-offset-4 hover:underline"
-						href={operationEntityHref("/admin/lots", lot.id, operationId)}
-					>
-						{lot.code}
-					</Link>
+					<EntityRef
+						code={lot.code}
+						entity="lot"
+						id={lot.id}
+						onOpen={
+							onOpenRecord ? () => onOpenRecord("lot", lot.id) : undefined
+						}
+					/>
 					<span className="text-muted-foreground text-xs">
 						{lot.supplier.name}
 					</span>
@@ -269,10 +263,10 @@ function LotSection({
 						<ul className="flex flex-col gap-1">
 							{lotItem.cartItemLotItems.map((allocation) => (
 								<li
-									className="grid gap-1 rounded-lg bg-muted/40 px-2 py-1 text-xs md:grid-cols-[1fr_auto_6rem] md:items-center"
+									className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/40 px-2 py-1 text-xs"
 									key={allocation.id}
 								>
-									<span className="font-medium">
+									<span className="min-w-0 flex-1 basis-32 font-medium">
 										{allocation.cartItem.cart.user.name}
 									</span>
 									<Link
@@ -281,7 +275,7 @@ function LotSection({
 									>
 										{allocation.cartItem.cart.code} / {allocation.cartItem.code}
 									</Link>
-									<span className="tabular-nums md:text-right">
+									<span className="ml-auto tabular-nums">
 										{allocation.quantity}{" "}
 										{lotItem.productSupplierTerms.product.unit}
 									</span>
@@ -295,62 +289,14 @@ function LotSection({
 	);
 }
 
-/**
- * Footer actions come straight from the server's `availableActions`, like the
- * supplier-order dialog: the UI never re-derives the legality rules.
- */
-function ActionButton({
-	action,
-	enabled,
-	reason,
-	onClick,
-}: {
-	action: OperationCommandKey;
-	enabled: boolean;
-	reason?: string;
-	onClick: () => void;
-}) {
-	const label = operationActionLabelMap[action];
-	const destructive = action !== "rerun";
-
-	if (enabled) {
-		return (
-			<Button
-				onClick={onClick}
-				type="button"
-				variant={destructive ? "destructive" : "outline"}
-			>
-				{label}
-			</Button>
-		);
-	}
-
-	return (
-		<Tooltip>
-			<TooltipTrigger asChild>
-				{/* `aria-disabled` rather than `disabled`: the control has to stay
-				    hoverable and focusable for the tooltip to explain itself. */}
-				<Button
-					aria-disabled
-					className="opacity-50"
-					onClick={(event) => event.preventDefault()}
-					type="button"
-					variant={destructive ? "destructive" : "outline"}
-				>
-					{label}
-				</Button>
-			</TooltipTrigger>
-			<TooltipContent>{reason ?? "Acción no disponible"}</TooltipContent>
-		</Tooltip>
-	);
-}
-
-function DetailBody({
+function Data({
 	operation,
 	onResolveRollOver,
+	onOpenRecord,
 }: {
 	operation: OperationDetail;
 	onResolveRollOver: (rollOver: OperationRollOver) => void;
+	onOpenRecord?: OpenRecord;
 }) {
 	return (
 		<div className="flex flex-col gap-3">
@@ -362,8 +308,8 @@ function DetailBody({
 			) : null}
 
 			<Metrics operation={operation} />
+			<Datos operation={operation} />
 			<Diagnostics operation={operation} />
-			<RelatedLinks operation={operation} />
 
 			<Accordion
 				className="w-full"
@@ -379,7 +325,11 @@ function DetailBody({
 							<DetailEmpty>La operación no generó lotes</DetailEmpty>
 						) : (
 							operation.lots.map((lot) => (
-								<LotSection key={lot.id} lot={lot} operationId={operation.id} />
+								<LotSection
+									key={lot.id}
+									lot={lot}
+									onOpenRecord={onOpenRecord}
+								/>
 							))
 						)}
 					</AccordionContent>
@@ -389,25 +339,23 @@ function DetailBody({
 					<AccordionTrigger>
 						Órdenes de proveedor ({operation.supplierOrders.length})
 					</AccordionTrigger>
-					<AccordionContent className="grid gap-2 md:grid-cols-2">
+					<AccordionContent className="flex flex-col gap-2">
 						{operation.supplierOrders.length === 0 ? (
-							<DetailEmpty className="md:col-span-2">
-								Sin órdenes de proveedor
-							</DetailEmpty>
+							<DetailEmpty>Sin órdenes de proveedor</DetailEmpty>
 						) : (
 							operation.supplierOrders.map((order) => (
 								<DetailItem className="flex flex-col gap-1" key={order.id}>
 									<div className="flex flex-wrap items-center justify-between gap-2">
-										<Link
-											className="font-medium font-mono underline-offset-4 hover:underline"
-											href={operationEntityHref(
-												"/admin/supplier-orders",
-												order.id,
-												operation.id,
-											)}
-										>
-											{order.code}
-										</Link>
+										<EntityRef
+											code={order.code}
+											entity="supplierOrder"
+											id={order.id}
+											onOpen={
+												onOpenRecord
+													? () => onOpenRecord("supplierOrder", order.id)
+													: undefined
+											}
+										/>
 										<StatusChip
 											config={supplierOrderStatusConfig[order.status]}
 										/>
@@ -426,9 +374,9 @@ function DetailBody({
 					<AccordionTrigger>
 						Rollovers ({operation.rollOvers.length})
 					</AccordionTrigger>
-					<AccordionContent className="grid gap-2 md:grid-cols-2">
+					<AccordionContent className="flex flex-col gap-2">
 						{operation.rollOvers.length === 0 ? (
-							<DetailEmpty className="md:col-span-2">Sin rollovers</DetailEmpty>
+							<DetailEmpty>Sin rollovers</DetailEmpty>
 						) : (
 							operation.rollOvers.map((rollOver) => (
 								<DetailItem className="flex flex-col gap-1" key={rollOver.id}>
@@ -468,12 +416,62 @@ function DetailBody({
 
 				<AccordionItem value="tecnico">
 					<AccordionTrigger>Datos técnicos</AccordionTrigger>
-					<AccordionContent>
+					<AccordionContent className="overflow-x-auto">
 						<JsonPreview emptyLabel="Sin resumen" value={operation.summary} />
 					</AccordionContent>
 				</AccordionItem>
 			</Accordion>
 		</div>
+	);
+}
+
+function Body({
+	operation,
+	onCommand,
+	onResolveRollOver,
+	onOpenRecord,
+}: {
+	operation: OperationDetail;
+	onCommand: (operation: OperationDetail, key: OperationCommandKey) => void;
+	onResolveRollOver: (rollOver: OperationRollOver) => void;
+	onOpenRecord?: OpenRecord;
+}) {
+	const { nextStep, others } = presentSplit(
+		splitRecordActions("operation", operation),
+		operationActionLabelMap,
+		operationActionPresentation,
+	);
+
+	return (
+		<>
+			<RecordProgress progress={operationProgress(operation)} />
+			<RecordNextStep
+				nextStep={nextStep}
+				onRun={() => {
+					if (nextStep) onCommand(operation, nextStep.key);
+				}}
+			/>
+			<RecordOtherActions
+				actions={others}
+				onSelect={(key) => {
+					const entry = operation.availableActions.find(
+						(candidate) => candidate.action === key,
+					);
+					if (entry) onCommand(operation, entry.action);
+				}}
+			>
+				<ListLinks operation={operation} />
+			</RecordOtherActions>
+			<RecordRelated
+				groups={relatedGroups(operation)}
+				onOpenRecord={onOpenRecord}
+			/>
+			<Data
+				onOpenRecord={onOpenRecord}
+				onResolveRollOver={onResolveRollOver}
+				operation={operation}
+			/>
+		</>
 	);
 }
 
@@ -485,6 +483,7 @@ export function OperationDetailDialog({
 	onOpenChange,
 	onCommand,
 	onResolveRollOver,
+	onOpenRecord,
 }: {
 	open: boolean;
 	operation?: OperationDetail;
@@ -493,53 +492,38 @@ export function OperationDetailDialog({
 	onOpenChange: (open: boolean) => void;
 	onCommand: (operation: OperationDetail, key: OperationCommandKey) => void;
 	onResolveRollOver: (rollOver: OperationRollOver) => void;
+	onOpenRecord?: OpenRecord;
 }) {
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-6xl">
-				<DialogHeader>
-					<DialogTitle>
-						{operation ? operation.code : "Detalle de operación"}
-					</DialogTitle>
-					<DialogDescription>
-						{operation
-							? "Demanda agregada, lotes generados y demanda que quedó fuera."
-							: "Cargando detalle"}
-					</DialogDescription>
-					{operation ? <Header operation={operation} /> : null}
-				</DialogHeader>
-
-				{isLoading ? (
-					<div className="flex flex-col gap-3">
-						<Skeleton className="h-24 w-full" />
-						<CrudLoadingState rows={4} />
-					</div>
-				) : errorMessage ? (
-					<CrudErrorState message={errorMessage} />
-				) : operation ? (
-					<DetailBody
-						onResolveRollOver={onResolveRollOver}
-						operation={operation}
-					/>
-				) : null}
-
-				<DialogFooter className="flex-wrap border-t pt-4">
-					{operation
-						? operation.availableActions.map((entry) => (
-								<ActionButton
-									action={entry.action}
-									enabled={entry.enabled}
-									key={entry.action}
-									onClick={() => onCommand(operation, entry.action)}
-									reason={entry.reason}
-								/>
-							))
-						: null}
-					<Button onClick={() => onOpenChange(false)} type="button">
-						Cerrar
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<CrudDetailDialogShell
+			description="Demanda agregada, lotes generados y demanda que quedó fuera."
+			entity="operation"
+			errorMessage={errorMessage}
+			isLoading={isLoading}
+			onOpenChange={onOpenChange}
+			open={open}
+			status={
+				operation ? (
+					<>
+						<StatusChip config={operationStatusConfig[operation.status]} />
+						<StatusChip config={operationStrategyConfig[operation.strategy]} />
+						<Badge variant="outline">
+							{operation.includeRollOver ? "Con rollovers" : "Sin rollovers"}
+						</Badge>
+					</>
+				) : null
+			}
+			surface="sheet"
+			title={operation ? operation.code : "Detalle de operación"}
+		>
+			{operation ? (
+				<Body
+					onCommand={onCommand}
+					onOpenRecord={onOpenRecord}
+					onResolveRollOver={onResolveRollOver}
+					operation={operation}
+				/>
+			) : null}
+		</CrudDetailDialogShell>
 	);
 }
