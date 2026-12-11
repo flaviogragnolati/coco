@@ -260,10 +260,6 @@ _Avoid_: ETA, delivery date, SLA
 A catalog product a customer saved with the heart, for the purchase they repeat each week. It belongs to the customer's account, so saving needs a session; a guest's tap is kept while they sign in and saved when they return. Saving twice keeps one. A favorite outlives the product's terms: "Mis favoritos" shows a product without current terms dimmed, with "Esta semana no está" and no cart button. Nothing in ordering or operations reads it. Spanish-facing UI labels it "Favorito" and the page "Mis favoritos".
 _Avoid_: Wishlist, lista de deseos, guardados
 
-**Legal document**:
-One numbered version of a legal text, such as the terms and conditions. At most one version of each kind is current; a published version is never edited, and every order keeps the version it accepted, with the closing, lead time and transfer discount written in as they stood. Spanish-facing UI labels the terms "Términos y condiciones".
-_Avoid_: Términos del pedido, checkout terms, T&C
-
 **Similar product**:
 Another current catalog product proposed alongside the one a customer is looking at, related by shared category first, shared brand second and shared unit third; inside each tier, products whose names share more words come first (the other sizes of the same product), then the closest in price. The relation is derived, not declared: nothing in the data marks two products as similar. Never padded with unrelated products. Spanish-facing UI labels it "Productos similares".
 _Avoid_: Related product, recommendation
@@ -372,7 +368,7 @@ _Avoid_: Supplier lead, partner request
 
 **Legal document**:
 A published version of a customer-facing legal text — terms and conditions, privacy, returns — held in the database with its version number, its body in Markdown, and its active flag. At most one version of each kind is active, and only the active one is ever rendered (ADR 0009). Its body names the weekly closing, the delivery lead time and the transfer discount through placeholders resolved from their settings when shown, so changing a setting never needs a new version. Spanish-facing UI labels it "Documento legal" and the terms "Términos y condiciones".
-_Avoid_: Página legal, contenido, TyC
+_Avoid_: Página legal, contenido, TyC, términos del pedido
 
 **Terms acceptance**:
 The record that a customer agreed to one specific version of the terms at checkout: the order keeps that version's id alongside its text as the customer read it, placeholders already resolved, so publishing a new version or changing a setting never rewrites what was already agreed.
