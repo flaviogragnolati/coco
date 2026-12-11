@@ -60,13 +60,18 @@ export function SupplierOrdersClient({
 	initialFilters = {},
 }: {
 	initialDetailId?: number;
-	initialFilters?: { operationId?: string };
+	initialFilters?: {
+		operationId?: string;
+		status?: SupplierOrderStatus | "all";
+	};
 }) {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const [searchTerm, setSearchTerm] = useState("");
-	const [status, setStatus] = useState<SupplierOrderStatus | "all">("all");
+	const [status, setStatus] = useState<SupplierOrderStatus | "all">(
+		initialFilters.status ?? "all",
+	);
 	const [diagnosticState, setDiagnosticState] =
 		useState<DiagnosticState>("all");
 	const [supplierId, setSupplierId] = useState("");

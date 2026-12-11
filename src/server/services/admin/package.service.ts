@@ -78,6 +78,7 @@ import {
 	getPackageStats,
 	listLatestPackageTrackingEvents,
 	listPackageCandidates,
+	listPackageSummariesWhere,
 	type PackageCommandRecord,
 	type PackageDetailRecord,
 	type PackageSummaryRecord,
@@ -181,6 +182,8 @@ function summarizePackage(
 	orders: OrderDelivery[] = [],
 ): PackageListItem & {
 	diagnostics: ReturnType<typeof calculatePackageDiagnostics>;
+	fractionableQuantity: string;
+	distinctCartCount: number;
 } {
 	const diagnostics = calculatePackageDiagnostics(record, {
 		...options,
@@ -194,6 +197,16 @@ function summarizePackage(
 			line.packageAllocations.map((allocation) => allocation.quantity),
 		),
 	);
+	const liveLines = record.packageLotItems.filter(
+		(line) => line.status !== "cancelled",
+	);
+	const fractionableQuantity = packageFractionableQuantity(
+		liveLines,
+		record.id,
+	).toString();
+	// Derived, never stored: the customer of an outbound package is whoever its
+	// allocations belong to (§2, "no `Package.cartId` column").
+	const distinctCartCount = packageCartIds(record).length;
 
 	return {
 		id: record.id,
@@ -213,9 +226,22 @@ function summarizePackage(
 		diagnosticMessages: diagnosticMessages(diagnostics),
 		order: toPackageOrder(orders),
 		orderCount: orders.length,
+		availableActions: packageAvailableActions({
+			status: record.status,
+			leg: record.leg,
+			shipmentStatus: record.shipment?.status ?? null,
+			liveLineCount: liveLines.length,
+			liveLineQuantity: sumDecimals(
+				liveLines.map((line) => line.quantity),
+			).toString(),
+			fractionableQuantity,
+			distinctCartCount,
+		}),
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
 		diagnostics,
+		fractionableQuantity,
+		distinctCartCount,
 	};
 }
 
@@ -230,41 +256,14 @@ async function toDetail(
 		record.id,
 	);
 
-	const liveLines = record.packageLotItems.filter(
-		(line) => line.status !== "cancelled",
-	);
-	// Derived, never stored: the customer of an outbound package is whoever its
-	// allocations belong to (§2, "no `Package.cartId` column").
-	const distinctCartIds = new Set(
-		liveLines.flatMap((line) =>
-			line.packageAllocations.map(
-				(allocation) => allocation.cartItemLotItem.cartItem.cart.id,
-			),
-		),
-	);
-	const fractionable = packageFractionableQuantity(liveLines, record.id);
-
 	return packageDetailSchema.parse({
 		...summary,
-		fractionableQuantity: fractionable.toString(),
-		distinctCartCount: distinctCartIds.size,
 		recoveryTarget:
 			record.status === "delayed"
 				? packageRecoveryTarget({
 						shipmentStatus: record.shipment?.status ?? null,
 					})
 				: null,
-		availableActions: packageAvailableActions({
-			status: record.status,
-			leg: record.leg,
-			shipmentStatus: record.shipment?.status ?? null,
-			liveLineCount: liveLines.length,
-			liveLineQuantity: sumDecimals(
-				liveLines.map((line) => line.quantity),
-			).toString(),
-			fractionableQuantity: fractionable.toString(),
-			distinctCartCount: distinctCartIds.size,
-		}),
 		packageLines: record.packageLotItems.map((line) => {
 			const allocationQuantity = sumDecimals(
 				line.packageAllocations.map((allocation) => allocation.quantity),
@@ -356,6 +355,33 @@ export async function list(input: PackageListInput, database: AdminDb) {
 	return packageListOutputSchema.parse(
 		resolveDiagnosticListPage(summarized, input, records.length),
 	);
+}
+
+/**
+ * The list items of every package matching `where`, built by the same summary
+ * the list uses so the operation board can never disagree with it.
+ */
+export async function listItemsWhere(
+	where: Prisma.PackageWhereInput,
+	database: AdminDb,
+	take: number,
+): Promise<PackageListItem[]> {
+	const records = await listPackageSummariesWhere(database, where, take);
+	const ordersOf = await loadPackageOrders(database, records);
+	const options: PackageDiagnosticsOptions = {
+		staleBefore: stalePackageThreshold(),
+	};
+
+	return records
+		.map((record) => summarizePackage(record, options, ordersOf(record)))
+		.map(
+			({
+				diagnostics: _diagnostics,
+				fractionableQuantity: _fractionableQuantity,
+				distinctCartCount: _distinctCartCount,
+				...item
+			}) => item,
+		);
 }
 
 export async function getById(id: number, database: AdminDb) {

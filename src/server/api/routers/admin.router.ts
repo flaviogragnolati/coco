@@ -13,6 +13,7 @@ import { legalDocumentRouter } from "./admin/legal-document.router";
 import { lotRouter } from "./admin/lot.router";
 import { notificationRouter } from "./admin/notification.router";
 import { operationRouter } from "./admin/operation.router";
+import { operationBoardRouter } from "./admin/operation-board.router";
 import { operationsCartRouter } from "./admin/operations-cart.router";
 import { packageRouter } from "./admin/package.router";
 import { paymentRouter } from "./admin/payment.router";
@@ -47,6 +48,7 @@ export const adminRouter = createTRPCRouter({
 	lot: lotRouter,
 	notification: notificationRouter,
 	operation: operationRouter,
+	operationBoard: operationBoardRouter,
 	operationsCart: operationsCartRouter,
 	package: packageRouter,
 	payment: paymentRouter,

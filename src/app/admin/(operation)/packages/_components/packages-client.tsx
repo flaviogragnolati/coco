@@ -66,15 +66,24 @@ function positiveIntOrUndefined(value: string) {
 
 export function PackagesClient({
 	initialDetailId,
+	initialFilters = {},
 }: {
 	initialDetailId?: number;
+	initialFilters?: {
+		status?: PackageStatus | "all";
+		leg?: PackageLeg | "all";
+	};
 }) {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const [searchTerm, setSearchTerm] = useState("");
-	const [status, setStatus] = useState<PackageStatus | "all">("all");
-	const [leg, setLeg] = useState<PackageLeg | "all">("all");
+	const [status, setStatus] = useState<PackageStatus | "all">(
+		initialFilters.status ?? "all",
+	);
+	const [leg, setLeg] = useState<PackageLeg | "all">(
+		initialFilters.leg ?? "all",
+	);
 	const [diagnosticState, setDiagnosticState] =
 		useState<DiagnosticState>("all");
 	const [packageId, setPackageId] = useState("");

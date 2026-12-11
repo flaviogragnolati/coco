@@ -60,16 +60,20 @@ const allValue = "all";
 export function OperationsClient({
 	initialDetailId,
 	initialReviewId,
+	initialFilters = {},
 }: {
 	initialDetailId?: number;
 	initialReviewId?: number;
+	initialFilters?: { status?: OperationStatus | "all" };
 }) {
 	const utils = api.useUtils();
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const [searchTerm, setSearchTerm] = useState("");
-	const [status, setStatus] = useState<OperationStatus | "all">("all");
+	const [status, setStatus] = useState<OperationStatus | "all">(
+		initialFilters.status ?? "all",
+	);
 	const [strategy, setStrategy] = useState<OperationStrategy | "all">("all");
 	const [diagnosticState, setDiagnosticState] =
 		useState<DiagnosticState>("all");

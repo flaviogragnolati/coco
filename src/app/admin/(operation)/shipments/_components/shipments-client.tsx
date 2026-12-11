@@ -67,15 +67,24 @@ function positiveIntOrUndefined(value: string) {
 
 export function ShipmentsClient({
 	initialDetailId,
+	initialFilters = {},
 }: {
 	initialDetailId?: number;
+	initialFilters?: {
+		status?: ShipmentStatus | "all";
+		type?: ShipmentType | "all";
+	};
 }) {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const [searchTerm, setSearchTerm] = useState("");
-	const [status, setStatus] = useState<ShipmentStatus | "all">("all");
-	const [type, setType] = useState<ShipmentType | "all">("all");
+	const [status, setStatus] = useState<ShipmentStatus | "all">(
+		initialFilters.status ?? "all",
+	);
+	const [type, setType] = useState<ShipmentType | "all">(
+		initialFilters.type ?? "all",
+	);
 	// A boolean, not a third "all" select: the `where` builder only adds a clause
 	// when `unassigned === true`, so sending `false` would mean "only assigned",
 	// which is not a filter anybody asked for.

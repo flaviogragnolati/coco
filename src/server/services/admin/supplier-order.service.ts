@@ -66,6 +66,7 @@ import {
 	getSupplierOrderStats,
 	isLiveSupplierOrderLine,
 	listSupplierOrderCandidates,
+	listSupplierOrderSummariesWhere,
 	packagedQuantity,
 	remainingQuantity,
 	resolveAllocationOrderItemCreatedAt,
@@ -166,6 +167,16 @@ function summarizeSupplierOrder(
 		diagnosticCount: diagnostics.length,
 		highestDiagnosticSeverity: highestSeverity(diagnostics),
 		diagnosticMessages: diagnosticMessages(diagnostics),
+		availableActions: supplierOrderAvailableActions({
+			status: record.status,
+			operationCompleted:
+				record.lots.length > 0 &&
+				record.lots.every((lot) => lot.operation.status === "completed"),
+			liveLineCount: live.length,
+			dispatchableQuantity: sumDecimals(
+				live.map(({ lotItem }) => remainingQuantity(lotItem)),
+			).toString(),
+		}),
 		requestedAt: record.requestedAt,
 		confirmedAt: record.confirmedAt,
 		cancelledAt: record.cancelledAt,
@@ -177,20 +188,9 @@ function summarizeSupplierOrder(
 
 function toDetail(record: SupplierOrderDetailRecord): SupplierOrderDetail {
 	const summary = summarizeSupplierOrder(record);
-	const operationCompleted = record.lots.every(
-		(lot) => lot.operation.status === "completed",
-	);
 
 	return supplierOrderDetailSchema.parse({
 		...summary,
-		availableActions: supplierOrderAvailableActions({
-			status: record.status,
-			operationCompleted: record.lots.length > 0 ? operationCompleted : false,
-			liveLineCount: summary.liveLotItemCount,
-			dispatchableQuantity: sumDecimals(
-				liveLines(record).map(({ lotItem }) => remainingQuantity(lotItem)),
-			).toString(),
-		}),
 		lots: record.lots.map((lot) => ({
 			id: lot.id,
 			code: lot.code,
@@ -276,6 +276,22 @@ export async function list(input: SupplierOrderListInput, database: AdminDb) {
 	return supplierOrderListOutputSchema.parse(
 		resolveDiagnosticListPage(summarized, input, records.length),
 	);
+}
+
+/**
+ * The list items of every supplier order matching `where`, built by the same
+ * summary the list uses so the operation board can never disagree with it.
+ */
+export async function listItemsWhere(
+	where: Prisma.SupplierOrderWhereInput,
+	database: AdminDb,
+	take: number,
+): Promise<SupplierOrderListItem[]> {
+	const records = await listSupplierOrderSummariesWhere(database, where, take);
+
+	return records
+		.map(summarizeSupplierOrder)
+		.map(({ diagnostics: _diagnostics, ...item }) => item);
 }
 
 export async function getById(id: number, database: AdminDb) {

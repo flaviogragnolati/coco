@@ -1,6 +1,7 @@
 import type { Prisma } from "~/prisma/client";
 import {
 	operationDetailSchema,
+	operationListItemSchema,
 	operationListOutputSchema,
 	operationReviewOutputSchema,
 	operationReviewStateSchema,
@@ -38,6 +39,7 @@ import type {
 	OperationDraftUpdateInput,
 	OperationExecuteInput,
 	OperationListInput,
+	OperationListItem,
 	OperationOmissions,
 	OperationRerunInput,
 	OperationReviewOutput,
@@ -64,6 +66,7 @@ import {
 	findStaleOpenRollOverThreshold,
 	getOperationStats,
 	listOperationCandidates,
+	listOperationSummariesWhere,
 	markOperationCancelled,
 	markOperationFailed,
 	type OperationCommandRecord,
@@ -162,6 +165,23 @@ export async function list(input: OperationListInput, database: AdminDb) {
 			records.length,
 		),
 	);
+}
+
+/**
+ * The list items of every operation matching `where`, built by the same summary
+ * the list uses so the operation board can never disagree with it.
+ */
+export async function listItemsWhere(
+	where: Prisma.OperationWhereInput,
+	database: AdminDb,
+	take: number,
+	options: OperationDiagnosticsOptions,
+): Promise<OperationListItem[]> {
+	const records = await listOperationSummariesWhere(database, where, take);
+
+	return operationListItemSchema
+		.array()
+		.parse(records.map((record) => summarize(record, options)));
 }
 
 export async function getById(id: number, database: AdminDb) {

@@ -62,6 +62,7 @@ export const rollOverListItemSchema = z.object({
 		id: positiveIdSchema,
 		code: z.string(),
 		status: z.string(),
+		createdAt: z.date(),
 	}),
 	rebatchedIntoOperation: z
 		.object({ id: positiveIdSchema, code: z.string() })

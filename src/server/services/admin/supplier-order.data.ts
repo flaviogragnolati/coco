@@ -331,6 +331,20 @@ export async function listSupplierOrderCandidates(
 	});
 }
 
+/** Every supplier order matching `where`, oldest first: what the operation board reads. */
+export async function listSupplierOrderSummariesWhere(
+	db: AdminDbClient,
+	where: Prisma.SupplierOrderWhereInput,
+	take: number,
+) {
+	return db.supplierOrder.findMany({
+		where,
+		select: supplierOrderSummarySelect,
+		orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+		take,
+	});
+}
+
 export async function countSupplierOrderCandidates(
 	db: AdminDbClient,
 	input: SupplierOrderListInput,

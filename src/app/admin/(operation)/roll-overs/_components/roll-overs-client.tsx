@@ -47,7 +47,10 @@ function positiveIntOrUndefined(value: string) {
 export function RollOversClient({
 	initialFilters = {},
 }: {
-	initialFilters?: { operationId?: string };
+	initialFilters?: {
+		operationId?: string;
+		status?: RollOverStatus | "all";
+	};
 }) {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
@@ -55,7 +58,9 @@ export function RollOversClient({
 	const [searchTerm, setSearchTerm] = useState("");
 	// Deliberately unset: a resolved roll over is terminal demand, and finding
 	// those is the reason this page exists.
-	const [status, setStatus] = useState<RollOverStatus | "all">("all");
+	const [status, setStatus] = useState<RollOverStatus | "all">(
+		initialFilters.status ?? "all",
+	);
 	const [stage, setStage] = useState<RollOverStage | "all">("all");
 	const [operationId, setOperationId] = useState(
 		() => initialFilters.operationId ?? "",

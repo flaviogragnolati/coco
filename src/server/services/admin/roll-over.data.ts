@@ -96,7 +96,9 @@ const rollOverSummarySelect = {
 	reason: true,
 	createdAt: true,
 	updatedAt: true,
-	operation: { select: { id: true, code: true, status: true } },
+	operation: {
+		select: { id: true, code: true, status: true, createdAt: true },
+	},
 	rebatchedIntoOperation: { select: { id: true, code: true } },
 	cartItem: {
 		select: {
@@ -155,6 +157,20 @@ export async function listRollOverCandidates(
 		orderBy: [{ createdAt: direction }, { id: direction }],
 		skip: options?.skip,
 		take: options?.take,
+	});
+}
+
+/** Every roll over matching `where`, oldest first: what the operation board reads. */
+export async function listRollOverSummariesWhere(
+	db: AdminDbClient,
+	where: Prisma.RollOverWhereInput,
+	take: number,
+) {
+	return db.rollOver.findMany({
+		where,
+		select: rollOverSummarySelect,
+		orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+		take,
 	});
 }
 

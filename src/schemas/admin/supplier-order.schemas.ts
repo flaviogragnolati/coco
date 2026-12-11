@@ -154,6 +154,7 @@ export const supplierOrderListItemSchema = z.object({
 	diagnosticCount: z.number().int().nonnegative(),
 	highestDiagnosticSeverity: highestDiagnosticSeveritySchema,
 	diagnosticMessages: z.array(z.string()),
+	availableActions: z.array(supplierOrderAvailableActionSchema),
 	requestedAt: z.date().nullable(),
 	confirmedAt: z.date().nullable(),
 	cancelledAt: z.date().nullable(),
@@ -164,7 +165,6 @@ export const supplierOrderListItemSchema = z.object({
 export const supplierOrderDetailSchema = supplierOrderListItemSchema.extend({
 	lots: z.array(supplierOrderLotSchema),
 	diagnostics: z.array(operationalDiagnosticSchema),
-	availableActions: z.array(supplierOrderAvailableActionSchema),
 });
 
 /**

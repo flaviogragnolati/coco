@@ -149,6 +149,7 @@ export const shipmentListItemSchema = z.object({
 	diagnosticCount: z.number().int().nonnegative(),
 	highestDiagnosticSeverity: highestDiagnosticSeveritySchema,
 	diagnosticMessages: z.array(z.string()),
+	availableActions: z.array(shipmentAvailableActionSchema),
 	createdAt: z.date(),
 	updatedAt: z.date(),
 });
@@ -160,7 +161,6 @@ export const shipmentDetailSchema = shipmentListItemSchema.extend({
 	packages: z.array(packageSummarySchema),
 	trackingEvents: z.array(trackingEventSummarySchema),
 	diagnostics: z.array(operationalDiagnosticSchema),
-	availableActions: z.array(shipmentAvailableActionSchema),
 	/** Where `recover` would return the shipment; null unless it is delayed. */
 	recoveryTarget: z.enum(["readyForDispatch", "inTransit"]).nullable(),
 });

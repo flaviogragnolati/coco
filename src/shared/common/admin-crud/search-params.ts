@@ -45,3 +45,17 @@ export function reviewIdParam(params: AdminSearchParams) {
 export function idFilterParam(value: string | string[] | undefined) {
 	return positiveIntParam(value)?.toString() ?? "";
 }
+
+/**
+ * The enum value a list arrives filtered by, or `fallback` when the param is
+ * missing or is not one of `allowed`: a stale or mistyped link opens the plain
+ * list instead of failing.
+ */
+export function enumFilterParam<TValue extends string, TFallback>(
+	value: string | string[] | undefined,
+	allowed: readonly TValue[],
+	fallback: TFallback,
+): TValue | TFallback {
+	const first = firstSearchParam(value);
+	return allowed.find((candidate) => candidate === first) ?? fallback;
+}

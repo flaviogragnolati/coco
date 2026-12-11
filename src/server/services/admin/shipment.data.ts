@@ -222,6 +222,20 @@ export async function listShipmentCandidates(
 	});
 }
 
+/** Every shipment matching `where`, oldest first: what the operation board reads. */
+export async function listShipmentSummariesWhere(
+	db: AdminDbClient,
+	where: Prisma.ShipmentWhereInput,
+	take: number,
+) {
+	return db.shipment.findMany({
+		where,
+		select: shipmentSummarySelect,
+		orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+		take,
+	});
+}
+
 export async function countShipmentCandidates(
 	db: AdminDbClient,
 	input: ShipmentListInput,

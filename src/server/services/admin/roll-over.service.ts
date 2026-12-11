@@ -24,6 +24,7 @@ import {
 	findRollOverForCommand,
 	getRollOverStats,
 	listRollOverCandidates,
+	listRollOverSummariesWhere,
 	type RollOverSummaryRecord,
 	updateRollOverStatus,
 } from "./roll-over.data";
@@ -57,6 +58,16 @@ function summarizeRollOver(record: RollOverSummaryRecord): RollOverListItem {
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
 	};
+}
+
+/** The list items of every roll over matching `where`, oldest first. */
+export async function listItemsWhere(
+	where: Prisma.RollOverWhereInput,
+	database: AdminDb,
+	take: number,
+): Promise<RollOverListItem[]> {
+	const records = await listRollOverSummariesWhere(database, where, take);
+	return records.map(summarizeRollOver);
 }
 
 /**
