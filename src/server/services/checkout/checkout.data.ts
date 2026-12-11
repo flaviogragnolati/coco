@@ -655,6 +655,8 @@ export async function settleExternalTransaction(
 	input: {
 		id: number;
 		receiptReference: string;
+		/** The bank's time, not the click's (ADR 0016). */
+		transferredAt: Date;
 		responseSnapshot: unknown;
 	},
 ) {
@@ -662,7 +664,7 @@ export async function settleExternalTransaction(
 		where: { id: input.id },
 		data: {
 			status: "completed",
-			completedAt: new Date(),
+			completedAt: input.transferredAt,
 			externalTransactionId: input.receiptReference,
 			providerStatus: "settled_manually",
 			responseSnapshot: toPrismaInputJson(input.responseSnapshot),
@@ -675,7 +677,8 @@ export async function rejectExternalTransaction(
 	db: CheckoutDbClient,
 	input: {
 		id: number;
-		reason: string;
+		/** Shown to the customer as is. */
+		customerMessage: string;
 	},
 ) {
 	return db.userTransaction.update({
@@ -683,7 +686,7 @@ export async function rejectExternalTransaction(
 		data: {
 			status: "failed",
 			failureCode: "external_rejected",
-			failureMessage: input.reason,
+			failureMessage: input.customerMessage,
 		},
 		select: orderTransactionSelect,
 	});

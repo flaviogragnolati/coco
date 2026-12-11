@@ -33,6 +33,8 @@ export type AdminNavItem = {
 	title: string;
 	href: string;
 	icon: LucideIcon;
+	/** A queue whose size the menu shows beside the entry. */
+	counter?: "declaredTransfers";
 };
 
 export type AdminNavGroup = {
@@ -76,7 +78,14 @@ export const adminNavGroups: AdminNavGroup[] = [
 	},
 	{
 		label: "Pagos",
-		items: [{ title: "Pagos", href: "/admin/payments", icon: CreditCardIcon }],
+		items: [
+			{
+				title: "Pagos",
+				href: "/admin/payments",
+				icon: CreditCardIcon,
+				counter: "declaredTransfers",
+			},
+		],
 	},
 	{
 		label: "Catálogo",

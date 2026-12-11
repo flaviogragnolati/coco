@@ -41,6 +41,8 @@ export function orderHeadline(input: {
 	status: CustomerOrderStatusKey;
 	/** Provider of the attempt the order shows; null before the first one. */
 	provider: string | null;
+	/** That attempt failed, e.g. a transfer the admin could not verify. */
+	attemptFailed?: boolean;
 	/** Products at different stages: the order arrives in parts. */
 	split: boolean;
 	/** Stage the order's track is at; null before the first one. */
@@ -50,6 +52,12 @@ export function orderHeadline(input: {
 
 	switch (input.status) {
 		case "awaitingPayment":
+			if (transfer && input.attemptFailed) {
+				return {
+					title: "No pudimos verificar tu transferencia",
+					text: "Tu pedido sigue guardado. Abajo ves el motivo y cómo seguir.",
+				};
+			}
 			return transfer
 				? {
 						title: "Falta tu transferencia",

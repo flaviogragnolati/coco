@@ -43,9 +43,11 @@ import {
 	calculateLineTotal,
 	formatCurrency,
 	selectProductImage,
+	toMoneyString,
 } from "~/shared/common/commerce.helpers";
 import { readPickupPointSnapshot } from "~/shared/common/delivery-display";
 import { selectOrderDisplayAttempt } from "~/shared/common/order-display";
+import { transferReference } from "~/shared/common/order-number";
 import {
 	readSnapshotProduct,
 	withSnapshotPresentation,
@@ -114,8 +116,6 @@ import {
 } from "./checkout-release.decision";
 import { isSpentPaymentAttempt } from "./payment-attempt.decision";
 import { decideOpenAttemptHandling } from "./payment-charge.decision";
-
-const HOUR_IN_MS = 60 * 60 * 1000;
 
 type CheckoutCartItemRecord = CheckoutCartRecord["cartItems"][number];
 
@@ -414,7 +414,7 @@ async function getPaymentRedirectUrl(
 			});
 			throw new TRPCError({
 				code: "INTERNAL_SERVER_ERROR",
-				message: `No pudimos verificar el vendedor de prueba. Volvé a confirmar tu pedido. Referencia #${attempt.id}.`,
+				message: `No pudimos verificar el vendedor de prueba. Volvé a confirmar tu pedido. Referencia de pago ${attempt.id}.`,
 			});
 		}
 	}
@@ -425,7 +425,7 @@ async function getPaymentRedirectUrl(
 		});
 		throw new TRPCError({
 			code: "BAD_GATEWAY",
-			message: `No hay un enlace disponible para el vendedor de prueba. Contactá a soporte. Referencia #${attempt.id}.`,
+			message: `No hay un enlace disponible para el vendedor de prueba. Contactá a soporte. Referencia de pago ${attempt.id}.`,
 		});
 	}
 	return attempt.sandboxCheckoutUrl;
@@ -492,7 +492,7 @@ async function buildPaymentResult(input: {
 		});
 		throw new TRPCError({
 			code: "BAD_GATEWAY",
-			message: `Mercado Pago no devolvió el enlace de pago. Volvé a confirmar para recuperarlo. Referencia #${input.transaction.id}.`,
+			message: `Mercado Pago no devolvió el enlace de pago. Volvé a confirmar para recuperarlo. Referencia de pago ${input.transaction.id}.`,
 		});
 	}
 	return result;
@@ -500,18 +500,18 @@ async function buildPaymentResult(input: {
 
 function buildExternalPaymentInstructions(input: {
 	settings: ExternalPaymentSettings;
-	orderCode: string;
+	orderId: number;
 	transaction: Pick<
 		OrderDetailRecord["transactions"][number],
-		"amount" | "currency" | "expiresAt"
+		"amount" | "currency"
 	>;
 }): ExternalPaymentInstructions {
 	return externalPaymentInstructionsSchema.parse({
 		...input.settings,
 		amount: input.transaction.amount.toString(),
 		currency: input.transaction.currency,
-		orderCode: input.orderCode,
-		expiresAt: input.transaction.expiresAt,
+		orderId: input.orderId,
+		reference: transferReference(input.orderId),
 	});
 }
 
@@ -523,7 +523,7 @@ function buildExternalPaymentInstructions(input: {
 async function loadExternalPaymentInstructions(
 	database: CheckoutDbClient,
 	input: {
-		orderCode: string;
+		orderId: number;
 		transaction: OrderDetailRecord["transactions"][number];
 	},
 ) {
@@ -534,7 +534,7 @@ async function loadExternalPaymentInstructions(
 
 	return buildExternalPaymentInstructions({
 		settings: config.settings,
-		orderCode: input.orderCode,
+		orderId: input.orderId,
 		transaction: input.transaction,
 	});
 }
@@ -547,7 +547,7 @@ async function loadOrderExternalPayment(
 	if (!latestTransaction) return null;
 
 	const instructions = await loadExternalPaymentInstructions(database, {
-		orderCode: order.code,
+		orderId: order.id,
 		transaction: latestTransaction,
 	});
 	if (!instructions) return null;
@@ -583,6 +583,31 @@ function toLiveOrderDelivery(
 		: null;
 }
 
+/** The frozen charge of a payable transfer attempt, as the screen shows it. */
+function toOpenTransferCharge(
+	attempt: OrderDetailRecord["transactions"][number] | null,
+): CheckoutLiveOrder["openCharge"] {
+	if (!attempt || attempt.provider !== EXTERNAL_PROVIDER) return null;
+	if (attempt.status !== "pending") return null;
+
+	const amount = toMoneyString(Number(attempt.amount));
+	const { subtotalAmount, transferDiscountPercent, transferDiscountAmount } =
+		attempt;
+
+	return {
+		amount,
+		transferDiscount:
+			subtotalAmount && transferDiscountPercent && transferDiscountAmount
+				? {
+						percent: Number(transferDiscountPercent),
+						subtotal: toMoneyString(Number(subtotalAmount)),
+						discount: toMoneyString(Number(transferDiscountAmount)),
+						total: amount,
+					}
+				: null,
+	};
+}
+
 /**
  * The order a cart at checkout is waiting on, read inside the caller's
  * transaction. Null for an editable cart, and for a cart an older flow left at
@@ -609,6 +634,7 @@ async function loadLiveOrderState(
 		delivery: toLiveOrderDelivery(order),
 		paymentMethodId: latestAttempt?.paymentMethod.id ?? null,
 		provider: latestAttempt?.provider ?? null,
+		openCharge: toOpenTransferCharge(latestAttempt),
 		// The cart is at checkout, so the decision is never `notAtCheckout`.
 		release: release === "notAtCheckout" ? "release" : release,
 	};
@@ -879,12 +905,12 @@ async function loadAndSaveMercadoPagoPreference(
 		if (error instanceof TRPCError) {
 			throw new TRPCError({
 				code: error.code,
-				message: `${error.message} Referencia #${attemptId}.`,
+				message: `${error.message} Referencia de pago ${attemptId}.`,
 			});
 		}
 		throw new TRPCError({
 			code: stage === "persist" ? "INTERNAL_SERVER_ERROR" : "BAD_GATEWAY",
-			message: `No pudimos preparar el enlace de Mercado Pago. Volvé a confirmar tu pedido. Referencia #${attemptId}.`,
+			message: `No pudimos preparar el enlace de Mercado Pago. Volvé a confirmar tu pedido. Referencia de pago ${attemptId}.`,
 		});
 	}
 }
@@ -935,7 +961,7 @@ async function getExistingPaymentResult(
 		transaction: existing,
 		paymentMethod: toCheckoutPaymentMethod(existing.paymentMethod),
 		externalPayment: await loadExternalPaymentInstructions(db, {
-			orderCode: existing.userOrder.code,
+			orderId: existing.userOrder.id,
 			transaction: existing,
 		}),
 	});
@@ -1070,7 +1096,7 @@ export async function confirmAndPay(
 					paymentMethod: toCheckoutPaymentMethod(latestAttempt.paymentMethod),
 					message: buildReusedAttemptMessage(latestAttempt),
 					externalPayment: await loadExternalPaymentInstructions(tx, {
-						orderCode: liveOrder.code,
+						orderId: liveOrder.id,
 						transaction: latestAttempt,
 					}),
 				},
@@ -1146,12 +1172,16 @@ export async function confirmAndPay(
 				provider: providerConfig.provider,
 			},
 			provider: providerConfig.provider,
-			expiresAt: new Date(
-				now.getTime() +
-					(providerConfig.provider === "mercadopago"
-						? providerConfig.config.settings.preferenceExpiresInMinutes * 60_000
-						: providerConfig.config.settings.expiresInHours * HOUR_IN_MS),
-			),
+			// A transfer has no deadline: the next weekly closing is a target the
+			// screen shows, not an expiry (CONTEXT.md, "External payment").
+			expiresAt:
+				providerConfig.provider === "mercadopago"
+					? new Date(
+							now.getTime() +
+								providerConfig.config.settings.preferenceExpiresInMinutes *
+									60_000,
+						)
+					: undefined,
 			providerMode:
 				providerConfig.provider === "mercadopago"
 					? providerConfig.config.mode
@@ -1218,7 +1248,7 @@ export async function confirmAndPay(
 			"Registramos tu pedido. Hacé la transferencia con estos datos; confirmamos el pedido cuando la verifiquemos.",
 		externalPayment: buildExternalPaymentInstructions({
 			settings: externalSettings,
-			orderCode: prepared.order.code,
+			orderId: prepared.order.id,
 			transaction,
 		}),
 	});
@@ -1288,14 +1318,6 @@ export async function declareExternalReceipt(
 		throw new TRPCError({
 			code: "PRECONDITION_FAILED",
 			message: "Este pedido no tiene una transferencia pendiente de informar.",
-		});
-	}
-
-	if (isSpentPaymentAttempt(latestAttempt, new Date())) {
-		throw new TRPCError({
-			code: "PRECONDITION_FAILED",
-			message:
-				"El plazo para transferir venció. Volvé a confirmar el pedido para obtener datos nuevos.",
 		});
 	}
 

@@ -5,6 +5,7 @@ import {
 	operationReviewOutputSchema,
 	operationReviewStateSchema,
 	operationStatsSchema,
+	operationWindowSuggestionSchema,
 } from "~/schemas/admin/operation.schemas";
 import type { db } from "~/server/db";
 import { DomainEventDispatcher } from "~/server/events/domain-event-dispatcher";
@@ -25,6 +26,8 @@ import {
 	emptyOmissions,
 	pruneOmissions,
 } from "~/server/services/operations/operation-review";
+import { suggestOperationWindow } from "~/server/services/operations/operation-window";
+import { getWeeklyClosingSchedule } from "~/server/services/weekly-closing/weekly-closing.service";
 import type { AppliedEffects } from "~/shared/common/admin-crud/applied-effects.types";
 import type {
 	OperationCancelInput,
@@ -169,6 +172,15 @@ export async function getById(id: number, database: AdminDb) {
 		staleOpenRollOverBefore: await findStaleOpenRollOverThreshold(database),
 		staleDraftBefore: staleDraftThreshold(),
 	});
+}
+
+export async function suggestWindow(database: AdminDb) {
+	return operationWindowSuggestionSchema.parse(
+		await suggestOperationWindow(database, {
+			now: new Date(),
+			schedule: await getWeeklyClosingSchedule(),
+		}),
+	);
 }
 
 export async function getStats(database: AdminDb): Promise<OperationStats> {

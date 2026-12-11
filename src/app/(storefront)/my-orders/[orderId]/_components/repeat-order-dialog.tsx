@@ -27,6 +27,7 @@ import type {
 	RepeatOrderPreviewLine,
 } from "~/shared/common/cart.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
+import { formatOrderNumber } from "~/shared/common/order-number";
 import { useCartStore } from "~/store/cart-store";
 import { api } from "~/trpc/react";
 
@@ -45,8 +46,8 @@ function availableProductIds(lines: RepeatOrderPreviewLine[]) {
 
 function WaitingOrderNotice({ order }: { order: WaitingOrder }) {
 	const reference = order.currency
-		? `${order.code}, ${formatCurrency(order.totalAmount, order.currency)}`
-		: order.code;
+		? `${formatOrderNumber(order.id)}, ${formatCurrency(order.totalAmount, order.currency)}`
+		: formatOrderNumber(order.id);
 
 	return (
 		<div className="flex flex-col gap-3">

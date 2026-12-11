@@ -104,6 +104,24 @@ export const checkoutLiveOrderSchema = z.object({
 	/** Method and provider of the latest attempt; null before the first one. */
 	paymentMethodId: checkoutPaymentMethodIdSchema.nullable(),
 	provider: z.string().nullable(),
+	/**
+	 * What the open transfer attempt froze when it was minted (ADR 0013): the
+	 * screen shows this, never a recount with today's percent. Null when the
+	 * latest attempt is not a payable transfer.
+	 */
+	openCharge: z
+		.object({
+			amount: z.string(),
+			transferDiscount: z
+				.object({
+					percent: z.number(),
+					subtotal: z.string(),
+					discount: z.string(),
+					total: z.string(),
+				})
+				.nullable(),
+		})
+		.nullable(),
 	/** Whether "Volver a editar el pedido" may release the cart, or why not. */
 	release: z.enum([
 		"release",

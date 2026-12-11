@@ -104,7 +104,7 @@ export function PaymentSheet({
 												</span>
 												{charge.transferDiscount ? (
 													<span className="font-medium text-success text-xs tabular-nums">
-														{`Ahorrás ${formatCurrency(charge.transferDiscount.discount, total.currency)}`}
+														{`${formatTransferDiscountPercent(charge.transferDiscount.percent)} % de descuento`}
 													</span>
 												) : null}
 											</span>

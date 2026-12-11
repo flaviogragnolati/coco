@@ -81,6 +81,7 @@ function liveOrder(overrides: Partial<CheckoutLiveOrder> = {}) {
 		delivery: { mode: "pickupPoint" as const, pickupPointId: 7 },
 		paymentMethodId: transfer.id,
 		provider: "external",
+		openCharge: null,
 		release: "release" as const,
 		...overrides,
 	};

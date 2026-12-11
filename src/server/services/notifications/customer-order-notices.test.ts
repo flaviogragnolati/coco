@@ -121,7 +121,7 @@ test("a collected package drops out of pickup quantities before dispatch", async
 	};
 	const partial = await renderLogisticsNotice(tx, 10, notice);
 	expect(partial?.quantityKey).toBe("1:1.25");
-	expect(partial?.title).toContain("parte de tu pedido ORD-10");
+	expect(partial?.title).toContain("parte de tu pedido #10");
 	expect(partial?.lines).toEqual([
 		"Punto Centro",
 		"Primera 200 · Ushuaia, Tierra del Fuego",
@@ -212,7 +212,7 @@ test("a superseded change of delivery cannot send an outdated location", async (
 	expect(
 		await renderLogisticsNotice(tx, 10, { ...notice, capturedAt: "now" }),
 	).toEqual({
-		title: "Cambió la entrega de tu pedido ORD-10",
+		title: "Cambió la entrega de tu pedido #10",
 		lines: [notice.change, notice.reason],
 	});
 });
@@ -225,7 +225,7 @@ test.each([
 			change: "Retiro en el centro",
 			reason: "Pedido de A & B",
 		},
-		title: "Cambió la entrega de tu pedido ORD-10",
+		title: "Cambió la entrega de tu pedido #10",
 		text: "Pedido de A & B",
 		html: "Pedido de A &amp; B",
 	},
@@ -235,13 +235,13 @@ test.each([
 			shipmentId: 81,
 			allocations: [{ packageId: 50, cartItemId: 1, quantity: "2" }],
 		},
-		title: "Ya podés retirar parte de tu pedido ORD-10",
+		title: "Ya podés retirar parte de tu pedido #10",
 		text: "Punto Centro",
 		html: "Nueces · 2 kg",
 	},
 	{
 		notice: { kind: "rollover", ids: [10], cause: "shipment" },
-		title: "Productos reprogramados de tu pedido ORD-10",
+		title: "Productos reprogramados de tu pedido #10",
 		text: "Estas cantidades pasan a una próxima compra agrupada.",
 		html: "Nueces · 1 kg",
 	},

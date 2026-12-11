@@ -93,6 +93,18 @@ export const cartGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/carts",
 	},
 	{
+		slug: "concepto-numero-de-pedido",
+		kind: "concept",
+		section: "cart",
+		label: "Pedido #N",
+		term: "Order number",
+		definition:
+			'El número corto con el que el cliente reconoce su pedido ("Pedido #226"): el id de la orden. La referencia que pone en el concepto de la transferencia es "COCO-226". El código largo ORD-… queda para el panel, que muestra los dos juntos ("#226 · ORD-…"). Pagos busca por cualquiera de las formas.',
+		aliases: ["Código de pedido"],
+		occurrences: [{ code: "UserOrder.id", db: "user_order.id" }],
+		href: "/admin/payments",
+	},
+	{
 		slug: "entidad-item-de-orden",
 		kind: "entity",
 		section: "cart",

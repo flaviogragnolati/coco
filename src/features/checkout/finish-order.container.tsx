@@ -28,6 +28,10 @@ import {
 	FinishOrderMobileBar,
 	FinishOrderPanel,
 } from "./finish-order-panel";
+import {
+	PAYMENT_CHOICE_PARAM,
+	readPaymentChoice,
+} from "./payment-choice-param";
 import { paymentMethodCopy } from "./payment-method-copy";
 import { PaymentSheet } from "./payment-sheet";
 import { TermsDialog } from "./terms-dialog";
@@ -92,6 +96,17 @@ export function FinishOrder({
 			].join(":")
 		: "";
 	const previousChoice = useRef(choiceKey);
+
+	// `/cart?pago=…` from the order page picks the method once, then the
+	// address bar is cleaned so a reload keeps the customer's own choice.
+	useEffect(() => {
+		const provider = readPaymentChoice(window.location.search);
+		if (!provider) return;
+		updateDraft(userId, { provider });
+		const url = new URL(window.location.href);
+		url.searchParams.delete(PAYMENT_CHOICE_PARAM);
+		window.history.replaceState(null, "", url);
+	}, [updateDraft, userId]);
 	useEffect(() => {
 		if (previousChoice.current === choiceKey) return;
 		previousChoice.current = choiceKey;
@@ -131,17 +146,25 @@ export function FinishOrder({
 	const total = cart.totals[0];
 	if (!total) return null;
 
-	const charge = getCheckoutCharge(
-		cart,
-		selection.paymentMethod,
-		state.transferDiscountPercent,
-	);
 	const blockers = finishBlockers(selection, { acceptedTerms: termsGiven });
 	const method = selection.paymentMethod;
+	// Only a transfer still waiting for the money is kept; a rejected one is
+	// replaced by a new attempt on the same order.
+	const openCharge = liveOrder?.openCharge ?? null;
 	const keepsTransfer =
-		liveOrder !== null &&
+		openCharge !== null &&
 		method?.provider === "external" &&
-		method.id === liveOrder.paymentMethodId;
+		method.id === liveOrder?.paymentMethodId;
+	// The open transfer keeps the amount it froze (ADR 0013); only a new attempt
+	// is priced with today's percent.
+	const charge =
+		keepsTransfer && openCharge
+			? openCharge
+			: getCheckoutCharge(
+					cart,
+					selection.paymentMethod,
+					state.transferDiscountPercent,
+				);
 
 	const reason =
 		blockedReason ??

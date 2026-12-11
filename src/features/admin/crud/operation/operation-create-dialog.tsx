@@ -27,6 +27,8 @@ import type {
 	OperationCreateFormInput,
 	OperationCreateFormValues,
 } from "~/shared/common/admin-crud/operation.types";
+import { api } from "~/trpc/react";
+import { LateTransfersNotice } from "./late-transfers-notice";
 import { operationDisclosures } from "./operation.effects";
 import { defaultOperationCreateFormValues } from "./operation.mappers";
 
@@ -60,10 +62,20 @@ export function OperationCreateDialog({
 	const errors = form.formState.errors;
 	const includeRollOver = Boolean(form.watch("includeRollOver"));
 
+	const suggestion = api.admin.operation.suggestWindow.useQuery(undefined, {
+		enabled: open,
+		staleTime: 0,
+		// A refetch would reset the dates the admin is editing.
+		refetchOnWindowFocus: false,
+	});
+	const suggestedWindow = suggestion.data;
+
 	useEffect(() => {
 		if (!open) return;
-		form.reset(defaultOperationCreateFormValues(defaultDestinationId));
-	}, [defaultDestinationId, form, open]);
+		form.reset(
+			defaultOperationCreateFormValues(defaultDestinationId, suggestedWindow),
+		);
+	}, [defaultDestinationId, form, open, suggestedWindow]);
 
 	return (
 		<CrudFormDialogShell
@@ -126,6 +138,14 @@ export function OperationCreateDialog({
 						<FieldError errors={[errors.to]} />
 					</Field>
 				</FieldGroup>
+
+				<p className="-mt-2 text-muted-foreground text-xs">
+					Hasta el último cierre; desde el pago más antiguo que todavía no entró
+					en una operación.
+				</p>
+				<LateTransfersNotice
+					count={suggestedWindow?.lateDeclaredTransfers ?? 0}
+				/>
 
 				<FieldGroup className="grid gap-4 md:grid-cols-[1fr_12rem]">
 					<Field data-invalid={Boolean(errors.destinationId)}>

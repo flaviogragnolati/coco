@@ -43,6 +43,7 @@ import {
 	paymentStatusLabelMap,
 	selectOrderDisplayAttempt,
 } from "~/shared/common/order-display";
+import { formatOrderNumber } from "~/shared/common/order-number";
 import {
 	readSnapshotImageUrl,
 	readSnapshotProduct,
@@ -212,6 +213,7 @@ export function OrderDetailView({
 	const headline = orderHeadline({
 		status: status.key,
 		provider: attempt?.provider ?? null,
+		attemptFailed: attempt?.status === "failed",
 		split: journeyView.mode === "perItem",
 		stageKey,
 	});
@@ -235,7 +237,7 @@ export function OrderDetailView({
 							aria-hidden="true"
 							className="size-2 rounded-full bg-highlight"
 						/>
-						Pedido <span className="font-mono">{order.code}</span>
+						{formatOrderNumber(order.id)}
 					</span>
 					<Badge variant={status.variant}>
 						<StatusIcon data-icon="inline-start" />
@@ -468,14 +470,6 @@ export function OrderDetailView({
 								<span className="text-muted-foreground">
 									{paymentState(attempt, order.receiptDeclared)}
 								</span>
-								{attempt.externalTransactionId ? (
-									<span className="text-muted-foreground text-xs">
-										Número de operación{" "}
-										<span className="font-mono">
-											{attempt.externalTransactionId}
-										</span>
-									</span>
-								) : null}
 							</span>
 						) : (
 							<span className="text-muted-foreground">Sin pagos todavía.</span>

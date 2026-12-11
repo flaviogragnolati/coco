@@ -14,6 +14,7 @@ import {
 	orderStatusFilterKeys,
 	orderStatusFilterLabelMap,
 } from "~/shared/common/order-display";
+import { formatOrderNumber } from "~/shared/common/order-number";
 import {
 	applyOrderListView,
 	countOrdersByFilter,
@@ -99,6 +100,7 @@ export function OrderListPane({
 											{formatOrderItemNames(order.itemNames)}
 										</span>
 										<span className="text-muted-foreground text-xs">
+											{formatOrderNumber(order.id)} ·{" "}
 											{formatDateMedium(order.createdAt)}
 										</span>
 									</Link>

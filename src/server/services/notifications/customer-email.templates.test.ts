@@ -15,7 +15,7 @@ const attempt = {
 	provider: "external",
 	amount: "1234.50",
 	currency: "ARS",
-	expiresAt: new Date("2099-01-01T15:00:00Z"),
+	expiresAt: null,
 	declaredReceiptAt: null,
 };
 function render(
@@ -38,6 +38,7 @@ function render(
 		transactions,
 	};
 	const tx = {
+		weeklyClosingSettings: { findUnique: vi.fn().mockResolvedValue(null) },
 		userOrder: {
 			findFirst: vi
 				.fn()
@@ -59,12 +60,13 @@ function render(
 }
 
 describe("correos de pago", () => {
-	it("usa el código público, importe del intento y productos escapados, con retorno al pedido", async () => {
+	it("usa el número de pedido, importe del intento y productos escapados, con retorno al pedido", async () => {
 		const email = await render("confirmed", "processing", [
 			{ ...attempt, status: "completed" },
 		]);
 		expect(email?.to).toBe("buyer@example.org");
-		expect(email?.subject).toContain("ORD-AB");
+		expect(email?.subject).toBe("Confirmamos tu pedido #33");
+		expect(email?.text).not.toContain("ORD-AB");
 		expect(email?.html).toContain("A &amp; B &lt;C&gt;");
 		expect(email?.text).toContain("A & B <C>");
 		expect(email?.text).toContain("ARS");
@@ -80,19 +82,37 @@ describe("correos de pago", () => {
 			"qa@example.org",
 		);
 		expect(email?.to).toBe("qa@example.org");
-		expect(email?.text).toContain("12:00");
+		expect(email?.text).toContain("COCO-33");
+		expect(email?.text).toMatch(/transferí antes del \S+ \d{2}\/\d{2} a las/);
+		expect(email?.text).not.toContain("Vence");
 		expect(email?.text).toContain("Ver datos para transferir");
 		expect(email?.html).toContain(">coco</p>");
 		expect(email?.html).toContain(">Ver datos para transferir</a>");
 		expect(email?.text).not.toMatch(/CBU|alias|buyer@example/);
 	});
-	it("rechazo de transferencia sin exponer notas del operador", async () => {
+	it("rechazo de transferencia con el motivo para el cliente y las dos salidas", async () => {
+		const email = await render("rejected", "pending", [
+			{
+				...attempt,
+				status: "failed",
+				failureCode: "external_rejected",
+				failureMessage: "No encontramos la transferencia.",
+			},
+		]);
+		expect(email?.subject).toBe(
+			"No pudimos verificar la transferencia de tu pedido #33",
+		);
+		expect(email?.text).toContain("No encontramos la transferencia.");
+		expect(email?.text).toContain("informar otra transferencia");
+		expect(email?.text).toContain("Mercado Pago");
+		expect(email?.html).toContain(">coco</p>");
+	});
+	it("un fallo del proveedor no expone su texto", async () => {
 		const email = await render("rejected", "failed", [
 			{ ...attempt, status: "failed", failureMessage: "nota privada" },
 		]);
 		expect(email?.text).toContain("Transferencia");
 		expect(email?.text).not.toContain("nota privada");
-		expect(email?.html).toContain(">coco</p>");
 		expect(email?.html).not.toContain("nota privada");
 	});
 	it("omite el rechazo externo cuando ya se abrió otro pedido sobre el mismo carrito", async () => {
@@ -108,7 +128,6 @@ describe("correos de pago", () => {
 	});
 	it.each([
 		["transfer", "pending", [{ ...attempt, declaredReceiptAt: new Date() }]],
-		["transfer", "pending", [{ ...attempt, expiresAt: new Date(0) }]],
 		[
 			"rejected",
 			"pending",

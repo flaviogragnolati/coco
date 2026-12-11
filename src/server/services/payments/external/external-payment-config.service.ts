@@ -18,7 +18,6 @@ export const defaultExternalPaymentSettings: ExternalPaymentSettings = {
 	alias: null,
 	taxId: null,
 	instructions: null,
-	expiresInHours: 72,
 	transferDiscountPercent: 0,
 };
 

@@ -347,7 +347,7 @@ test("sandbox requires a matching test seller even if only init_point is availab
 	preferenceMatchesConfiguredTestSeller.mockResolvedValueOnce(false);
 	await expect(confirm(mercadoPagoMethod.id, "500.00")).rejects.toMatchObject({
 		code: "BAD_GATEWAY",
-		message: expect.stringContaining("#50"),
+		message: expect.stringContaining("Referencia de pago 50"),
 	});
 	expectNothingCreated();
 });
@@ -363,7 +363,7 @@ test("seller lookup failures preserve the attempt and give the buyer a reference
 	);
 	await expect(confirm(mercadoPagoMethod.id, "500.00")).rejects.toMatchObject({
 		code: "INTERNAL_SERVER_ERROR",
-		message: expect.stringContaining("#50"),
+		message: expect.stringContaining("Referencia de pago 50"),
 	});
 	expect(paymentLog.error).toHaveBeenCalledWith("mercadopagoCheckoutFailed", {
 		attemptId: 50,
@@ -438,7 +438,7 @@ test("a preference without either link keeps its ID for recovery and reports the
 	createMercadoPagoPreference.mockResolvedValueOnce(preference(null));
 	await expect(confirm(mercadoPagoMethod.id, "500.00")).rejects.toMatchObject({
 		code: "BAD_GATEWAY",
-		message: expect.stringContaining("#90"),
+		message: expect.stringContaining("Referencia de pago 90"),
 	});
 	expect(data.updateTransactionWithMercadoPagoPreference).toHaveBeenCalledWith(
 		expect.anything(),
@@ -524,7 +524,14 @@ test("a transfer charges the discounted total and hands out that amount", async 
 		kind: "transfer",
 		attemptId: 90,
 	});
-	expect(result.externalPayment?.expiresAt).toBeTruthy();
+	expect(data.createPendingTransaction).toHaveBeenCalledWith(
+		tx,
+		expect.objectContaining({ expiresAt: undefined }),
+	);
+	expect(result.externalPayment).toMatchObject({
+		orderId: 80,
+		reference: "COCO-80",
+	});
 	expect(result.externalPayment?.amount).toBe("450");
 	expect(result.transaction).toMatchObject({
 		amount: "450",
@@ -677,7 +684,7 @@ test.each([
 	await expect(confirm(mercadoPagoMethod.id, "500.00")).rejects.toMatchObject({
 		code: failure === "provider" ? "BAD_GATEWAY" : "INTERNAL_SERVER_ERROR",
 		message:
-			"No pudimos preparar el enlace de Mercado Pago. Volvé a confirmar tu pedido. Referencia #90.",
+			"No pudimos preparar el enlace de Mercado Pago. Volvé a confirmar tu pedido. Referencia de pago 90.",
 	});
 	expect(paymentLog.error).toHaveBeenCalledWith("mercadopagoCheckoutFailed", {
 		attemptId: 90,
@@ -724,7 +731,7 @@ test("an uncertain preference stays pending when lookup cannot recover it", asyn
 	);
 	await expect(confirm(mercadoPagoMethod.id, "500.00")).rejects.toMatchObject({
 		code: "BAD_GATEWAY",
-		message: expect.stringContaining("#50"),
+		message: expect.stringContaining("Referencia de pago 50"),
 	});
 	expect(paymentLog.error).toHaveBeenCalledWith("mercadopagoCheckoutFailed", {
 		attemptId: 50,

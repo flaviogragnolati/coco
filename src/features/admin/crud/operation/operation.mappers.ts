@@ -144,16 +144,21 @@ export const rerunOperationFormValues = (operation: {
 	notes: operation.notes ?? undefined,
 });
 
+/**
+ * The form "Nueva operación" opens with. `window` is the server's suggestion,
+ * aligned with the weekly closing (ADR 0016); until it arrives, the last day.
+ */
 export const defaultOperationCreateFormValues = (
 	destinationId = 0,
+	window?: { from: Date; to: Date },
 ): OperationCreateFormValues => {
 	const now = new Date();
 	const from = new Date(now);
 	from.setDate(from.getDate() - 1);
 
 	return {
-		from: toDateTimeLocalValue(from),
-		to: toDateTimeLocalValue(now),
+		from: toDateTimeLocalValue(window?.from ?? from),
+		to: toDateTimeLocalValue(window?.to ?? now),
 		destinationId,
 		includeRollOver: true,
 		strategy: "fifo",

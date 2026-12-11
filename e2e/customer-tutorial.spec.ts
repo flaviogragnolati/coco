@@ -192,7 +192,9 @@ test("the order and the payment step show what paying by transfer would cost", a
 	await expect(counter(page)).toHaveText("8 / 12");
 	const sheet = page.locator('[data-tutorial-target="finish-payment"]');
 	await expect(sheet.getByText(/^\$\s?31\.410$/)).toBeVisible();
-	await expect(sheet.getByText(/Ahorrás \$\s?3\.490/)).toBeVisible();
+	await expect(
+		sheet.getByText("10 % de descuento", { exact: true }),
+	).toBeVisible();
 });
 
 test("the order detail shows the price paid per unit and no repeat button", async ({

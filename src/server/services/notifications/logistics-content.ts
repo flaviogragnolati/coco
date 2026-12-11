@@ -114,7 +114,6 @@ export async function renderLogisticsNotice(
 	const order = await tx.userOrder.findFirst({
 		where: { id: orderId, status: "processing" },
 		select: {
-			code: true,
 			shippingAddressSnapshot: true,
 			pickupPointSnapshot: true,
 			items: {
@@ -134,7 +133,7 @@ export async function renderLogisticsNotice(
 		if (!current.success || current.data.capturedAt !== notice.capturedAt)
 			return null;
 		return {
-			title: `Cambió la entrega de tu pedido ${order.code}`,
+			title: `Cambió la entrega de tu pedido #${orderId}`,
 			lines: [notice.change, notice.reason],
 		};
 	}
@@ -158,7 +157,7 @@ export async function renderLogisticsNotice(
 		});
 		return {
 			quantityKey,
-			title: `Productos reprogramados de tu pedido ${order.code}`,
+			title: `Productos reprogramados de tu pedido #${orderId}`,
 			lines: [
 				"Estas cantidades pasan a una próxima compra agrupada.",
 				...parts,
@@ -199,7 +198,7 @@ export async function renderLogisticsNotice(
 	);
 	return {
 		quantityKey,
-		title: `Ya podés retirar ${partial ? "parte de tu pedido" : "tu pedido"} ${order.code}`,
+		title: `Ya podés retirar ${partial ? "parte de tu pedido" : "tu pedido"} #${orderId}`,
 		lines: [...location, ...parts],
 	};
 }

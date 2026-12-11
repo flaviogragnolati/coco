@@ -14,6 +14,7 @@ import {
 	operationRerunInputSchema,
 	operationReviewOutputSchema,
 	operationStatsSchema,
+	operationWindowSuggestionSchema,
 } from "~/schemas/admin/operation.schemas";
 import { mapServiceError } from "~/server/api/_shared/map-service-error";
 import { adminProcedure, createTRPCRouter } from "~/server/api/trpc";
@@ -36,6 +37,10 @@ export const operationRouter = createTRPCRouter({
 				mapServiceError(error);
 			}
 		}),
+
+	suggestWindow: adminProcedure
+		.output(operationWindowSuggestionSchema)
+		.query(async ({ ctx }) => operationService.suggestWindow(ctx.db)),
 
 	getStats: adminProcedure
 		.output(operationStatsSchema)

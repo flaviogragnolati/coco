@@ -33,8 +33,10 @@ it("shows the payment that paid the order after an older Mercado Pago attempt is
 	);
 
 	expect(html).toContain("Aprobado");
-	expect(html).toContain("MP-EJEMPLO");
 	expect(html).toContain("Mercado Pago");
+	expect(html).toContain("Pedido #990001");
+	// The provider's operation id is for the admin, not the customer.
+	expect(html).not.toContain("MP-EJEMPLO");
 	expect(html).not.toContain("CANCELLED-TRANSFER");
 	expect(html).not.toContain("Pago externo");
 	expect(html).not.toContain("Total a transferir");

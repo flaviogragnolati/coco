@@ -25,6 +25,13 @@ describe("orderHeadline", () => {
 		).toBe("Falta el pago");
 	});
 
+	it("says a rejected transfer could not be verified, without asking for the data again", () => {
+		expect(
+			orderHeadline({ ...base, status: "awaitingPayment", attemptFailed: true })
+				.title,
+		).toBe("No pudimos verificar tu transferencia");
+	});
+
 	it("says a reported transfer is being checked", () => {
 		expect(orderHeadline({ ...base, status: "verifyingPayment" }).title).toBe(
 			"Estamos verificando tu transferencia",

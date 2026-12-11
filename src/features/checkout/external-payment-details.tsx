@@ -1,10 +1,11 @@
 "use client";
 
 import { CopyIdentifierButton } from "~/components/copy-identifier-button";
+import { useWeeklyClosing } from "~/features/weekly-closing/weekly-closing-provider";
 import { cn } from "~/lib/utils";
 import type { ExternalPaymentInstructions } from "~/shared/common/admin-crud/payment.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
-import { formatDateTimeShort } from "~/shared/common/date.helpers";
+import { formatClosingDate } from "~/shared/common/weekly-closing";
 
 type TransferField = {
 	label: string;
@@ -48,16 +49,17 @@ export function buildTransferFields(
 		},
 		{
 			label: "Referencia",
-			display: instructions.orderCode,
-			copyValue: instructions.orderCode,
+			display: instructions.reference,
+			copyValue: instructions.reference,
 			mono: true,
 		},
 	];
 }
 
 /**
- * The transfer data a user needs while an external attempt is pending, shared by
- * the checkout result panel and the order detail (ADR 0010).
+ * The transfer data a user needs while an external attempt is pending (ADR
+ * 0010). There is no deadline: the next weekly closing is the target for the
+ * order to join this week's purchase.
  */
 export function ExternalPaymentDetails({
 	className,
@@ -66,6 +68,8 @@ export function ExternalPaymentDetails({
 	className?: string;
 	instructions: ExternalPaymentInstructions;
 }) {
+	const closing = useWeeklyClosing();
+
 	return (
 		<div className={cn("flex flex-col gap-3", className)}>
 			<div className="grid gap-3 sm:grid-cols-2">
@@ -90,10 +94,10 @@ export function ExternalPaymentDetails({
 				))}
 			</div>
 			<p className="text-muted-foreground text-xs/relaxed">
-				Usá el código de referencia al hacer la transferencia para que podamos
-				identificarla.
-				{instructions.expiresAt
-					? ` Tenés tiempo hasta el ${formatDateTimeShort(instructions.expiresAt)}.`
+				Poné <span className="font-mono">{instructions.reference}</span> en el
+				concepto de la transferencia, así la identificamos rápido.
+				{closing
+					? ` Para que tu pedido entre en la compra de esta semana, transferí antes del ${formatClosingDate(closing.nextClosing)}.`
 					: null}
 			</p>
 			{instructions.instructions ? (

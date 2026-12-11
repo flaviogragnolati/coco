@@ -83,7 +83,7 @@ export function CartClient({
 			locked={locked}
 			lockedNotice={
 				liveOrder
-					? `Confirmaste el pedido ${liveOrder.code} y espera el pago. Para cambiar productos, volvé a editarlo.`
+					? `Confirmaste el pedido #${liveOrder.id} y espera el pago. Para cambiar productos, volvé a editarlo.`
 					: null
 			}
 			mergeBlocked={mergeBlocked}

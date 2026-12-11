@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 
 import type { Prisma } from "~/prisma/client";
 import {
+	declaredTransfersSummarySchema,
 	externalPaymentConfigSchema,
 	paymentAttemptDetailSchema,
 	paymentAttemptListOutputSchema,
@@ -21,10 +22,11 @@ import type {
 	PaymentListInput,
 	PaymentProviderConfigUpdateInput,
 } from "~/shared/common/admin-crud/payment.types";
+import { getPreviousClosing } from "~/shared/common/date.helpers";
+import { buildTransferRejectionMessage } from "~/shared/common/transfer-rejection";
 import {
 	rejectExternalTransaction,
 	settleExternalTransaction,
-	updateOrderStatus,
 } from "../checkout/checkout.data";
 import {
 	EXTERNAL_PROVIDER,
@@ -41,6 +43,7 @@ import {
 } from "../payments/mercadopago/mercadopago-reconciliation.service";
 import { submitOrderForCompletedPayment } from "../payments/order-submission.service";
 import {
+	countDeclaredTransfers,
 	findPaymentAttemptById,
 	findPaymentAttemptWithCartById,
 	findPaymentEventById,
@@ -49,6 +52,7 @@ import {
 	listPaymentEvents,
 	updatePaymentProviderEventStatus,
 } from "../payments/payment.data";
+import { getWeeklyClosingSchedule } from "../weekly-closing/weekly-closing.service";
 import type { AdminMutationActor } from "./_base/admin-audit";
 import { writeAdminAuditLog } from "./_base/admin-audit";
 import { runSerializable } from "./_base/serializable-transaction";
@@ -72,6 +76,18 @@ export async function getAttemptById(id: number, database: AdminDb) {
 	return paymentAttemptDetailSchema.parse({
 		...attempt,
 		events: attempt.paymentProviderEvents,
+	});
+}
+
+/** The transfers waiting for an admin, and the closing they are measured by. */
+export async function getDeclaredTransfersSummary(database: AdminDb) {
+	const [count, schedule] = await Promise.all([
+		countDeclaredTransfers(database),
+		getWeeklyClosingSchedule(),
+	]);
+	return declaredTransfersSummarySchema.parse({
+		count,
+		lastClosing: getPreviousClosing(new Date(), schedule),
 	});
 }
 
@@ -183,21 +199,33 @@ export async function settleExternalAttempt(
 	input: PaymentAttemptSettleInput,
 	actor: AdminMutationActor,
 ) {
+	const settledAt = new Date();
+	if (input.transferredAt.getTime() > settledAt.getTime()) {
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "La fecha de la transferencia no puede ser futura.",
+		});
+	}
+
 	const settled = await runSerializable(db, async (tx) => {
 		const attempt = await readSettleableExternalAttempt(tx, input.id);
 		const before = await readAttemptDetail(tx, input.id);
 
+		// The payment time is the bank's (ADR 0016); events and the audit keep
+		// the time of the click.
 		await settleExternalTransaction(tx, {
 			id: attempt.id,
 			receiptReference: input.receiptReference,
+			transferredAt: input.transferredAt,
 			responseSnapshot: {
 				source: "admin",
 				action: "settle",
 				actorId: actor.id,
 				actorName: actor.name ?? null,
 				receiptReference: input.receiptReference,
+				transferredAt: input.transferredAt.toISOString(),
 				note: input.note,
-				at: new Date().toISOString(),
+				at: settledAt.toISOString(),
 			},
 		});
 
@@ -220,6 +248,8 @@ export async function settleExternalAttempt(
 			after,
 			metadata: {
 				receiptReference: input.receiptReference,
+				transferredAt: input.transferredAt.toISOString(),
+				settledAt: settledAt.toISOString(),
 				note: input.note,
 				cancelledAttemptIds,
 			},
@@ -243,14 +273,21 @@ export async function rejectExternalAttempt(
 		const attempt = await readSettleableExternalAttempt(tx, input.id);
 		const before = await readAttemptDetail(tx, input.id);
 
+		const customerMessage = buildTransferRejectionMessage({
+			reason: input.reason,
+			detail: input.detail,
+			amount: attempt.amount.toString(),
+			currency: attempt.currency,
+		});
 		await rejectExternalTransaction(tx, {
 			id: attempt.id,
-			reason: input.reason,
+			customerMessage,
 		});
-		// A leftover transfer on an order another attempt already paid (ADR 0013)
-		// is rejected without failing that order.
+		// Only this attempt fails: the order keeps waiting for a payment, so the
+		// customer can report another transfer or switch to Mercado Pago. A
+		// leftover transfer on an order another attempt already paid (ADR 0013)
+		// gets no email.
 		if (attempt.userOrder.status === "pending") {
-			await updateOrderStatus(tx, attempt.userOrder.id, "failed");
 			await enqueueCustomerEmail(
 				tx,
 				attempt.userOrder.id,
@@ -268,7 +305,11 @@ export async function rejectExternalAttempt(
 			entityId: String(input.id),
 			before,
 			after,
-			metadata: { reason: input.reason },
+			metadata: {
+				reason: input.reason,
+				detail: input.detail,
+				customerMessage,
+			},
 		});
 
 		return paymentAttemptDetailSchema.parse(after);

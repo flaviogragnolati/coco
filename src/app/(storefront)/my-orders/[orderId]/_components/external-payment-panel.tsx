@@ -36,7 +36,9 @@ export function ExternalPaymentPanel({
 	const declareReceipt = api.orders.declareExternalReceipt.useMutation({
 		onSuccess() {
 			setEditing(false);
-			toast.success("Recibimos tu comprobante. Lo estamos verificando.");
+			toast.success(
+				"Recibimos tu comprobante. Estamos verificando tu transferencia.",
+			);
 			router.refresh();
 		},
 		onError(error) {
@@ -83,7 +85,15 @@ export function ExternalPaymentPanel({
 			<ExternalPaymentDetails instructions={externalPayment} />
 
 			<div className="flex flex-col gap-3 border-t pt-5">
-				<h3 className="font-heading font-semibold">¿Ya transferiste?</h3>
+				<div className="flex flex-col gap-1">
+					<h3 className="font-heading font-semibold">¿Ya transferiste?</h3>
+					{declaredReference === null ? (
+						<p className="text-muted-foreground text-sm">
+							Cargá el número de comprobante que te dio tu banco. Con eso
+							buscamos tu transferencia.
+						</p>
+					) : null}
+				</div>
 
 				{declaredReference === null ? null : (
 					<div className="flex flex-col gap-1 rounded-2xl bg-brand-soft p-4 text-brand-soft-foreground text-sm">
@@ -94,8 +104,8 @@ export function ExternalPaymentPanel({
 							{declaredReference}
 						</span>
 						<span>
-							Lo estamos verificando. Te avisamos acá cuando el pedido quede
-							confirmado.
+							Estamos verificando tu transferencia. Te avisamos cuando esté
+							acreditada.
 							{externalPayment.declaredReceiptAt
 								? ` Lo informaste el ${formatDateTimeShort(externalPayment.declaredReceiptAt)}.`
 								: null}
@@ -129,8 +139,8 @@ export function ExternalPaymentPanel({
 								value={reference}
 							/>
 							<FieldDescription>
-								Es el número que te dio tu banco. Lo usamos para encontrar tu
-								transferencia.
+								Lo encontrás en el comprobante o en el detalle de la
+								transferencia en tu banco.
 							</FieldDescription>
 						</Field>
 						<div className="flex flex-wrap gap-2">

@@ -1,4 +1,5 @@
 import {
+	declaredTransfersSummarySchema,
 	externalPaymentConfigSchema,
 	externalPaymentConfigUpdateInputSchema,
 	paymentAttemptActionInputSchema,
@@ -33,6 +34,10 @@ export const paymentRouter = createTRPCRouter({
 		.input(paymentAttemptActionInputSchema)
 		.output(paymentAttemptDetailSchema)
 		.query(({ ctx, input }) => paymentService.getAttemptById(input.id, ctx.db)),
+
+	getDeclaredTransfersSummary: adminProcedure
+		.output(declaredTransfersSummarySchema)
+		.query(({ ctx }) => paymentService.getDeclaredTransfersSummary(ctx.db)),
 
 	getAttemptStats: adminProcedure
 		.output(paymentStatsSchema)

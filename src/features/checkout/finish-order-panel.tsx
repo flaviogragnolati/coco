@@ -22,6 +22,7 @@ import { cn } from "~/lib/utils";
 import type { CatalogCurrency } from "~/shared/common/catalog.types";
 import type { CheckoutLiveOrder } from "~/shared/common/checkout.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
+import { formatOrderNumber } from "~/shared/common/order-number";
 import type { TransferDiscountBreakdown } from "~/shared/common/transfer-discount";
 import type { FinishBlocker, FinishSelection } from "./finish-order";
 import { paymentMethodCopy } from "./payment-method-copy";
@@ -283,12 +284,15 @@ export function FinishOrderPanel({
 		<PanelShell title={liveOrder ? "Falta el pago" : "Finalizar"}>
 			{liveOrder ? (
 				<p className="text-sm">
-					Pedido <span className="font-mono">{liveOrder.code}</span> ·{" "}
+					<span className="font-semibold">
+						{formatOrderNumber(liveOrder.id)}
+					</span>{" "}
+					·{" "}
 					<Link
 						className="font-medium underline underline-offset-2"
 						href={`/my-orders/${liveOrder.id}`}
 					>
-						Ver el pedido
+						Seguí tu pedido desde acá
 					</Link>
 				</p>
 			) : null}
