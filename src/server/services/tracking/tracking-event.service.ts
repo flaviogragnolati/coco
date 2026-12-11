@@ -17,11 +17,10 @@ import {
 	customerNoticeDetail,
 	customerNoticeReason,
 	customerTrackingEventLabelMap,
+	foldUserTrackingStages,
 	type TrackingEventType,
 	trackingEventLabelMap,
-	type UserTrackingStageKey,
 	userTrackingNoticeKindByEventType,
-	userTrackingStageByEventType,
 	userTrackingStageDefinitions,
 } from "~/shared/common/tracking-display";
 import { buildAdminTrackingJourney } from "~/shared/common/tracking-journey";
@@ -220,10 +219,6 @@ type AdminTrackingDetailEventRecord = Prisma.CartItemTrackingEventGetPayload<{
 type AdminTrackingCartItemDetailRecord = Prisma.CartItemGetPayload<{
 	select: typeof adminTrackingCartItemDetailSelect;
 }>;
-
-const userStageIndexByKey = new Map(
-	userTrackingStageDefinitions.map((stage, index) => [stage.key, index]),
-);
 
 function parsePositiveInt(value: string | undefined, fieldName: string) {
 	if (value === undefined) return undefined;
@@ -448,17 +443,11 @@ function toUserOrderItemTimeline(
 	cartItemId: number,
 	records: TimelineTrackingEventRecord[],
 ): UserOrderItemTimeline {
-	const latestRecordByStage = new Map<
-		UserTrackingStageKey,
-		TimelineTrackingEventRecord
-	>();
+	const { latest: latestRecordByStage, currentIndex: currentStageIndex } =
+		foldUserTrackingStages(records);
 	const notices = [];
 
 	for (const record of records) {
-		const stageKey =
-			userTrackingStageByEventType[record.eventType as TrackingEventType];
-		if (stageKey) latestRecordByStage.set(stageKey, record);
-
 		const noticeKind =
 			userTrackingNoticeKindByEventType[record.eventType as TrackingEventType];
 		if (noticeKind) {
@@ -479,12 +468,6 @@ function toUserOrderItemTimeline(
 			});
 		}
 	}
-
-	const reachedStageIndexes = Array.from(latestRecordByStage.keys())
-		.map((stageKey) => userStageIndexByKey.get(stageKey) ?? -1)
-		.filter((index) => index >= 0);
-	const currentStageIndex =
-		reachedStageIndexes.length > 0 ? Math.max(...reachedStageIndexes) : -1;
 
 	return {
 		cartItemId,

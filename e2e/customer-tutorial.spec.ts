@@ -119,7 +119,7 @@ test("the complete tutorial walks every step without touching the real cart", as
 
 	const trpcCalls = recordTrpcCalls(page);
 	await page.goto("/tutorial?version=completo&volver=/products");
-	await walk(page, 21);
+	await walk(page, 23);
 
 	await expect(
 		page.getByRole("button", { name: "Ir al catálogo" }),
@@ -137,7 +137,7 @@ test("the express closing step leads into the complete version", async ({
 	await page.goto("/tutorial?version=rapido&paso=12");
 	await expect(counter(page)).toHaveText("12 / 12");
 	await page.getByRole("button", { name: "Ver el tutorial completo" }).click();
-	await expect(counter(page)).toHaveText("1 / 21");
+	await expect(counter(page)).toHaveText("1 / 23");
 	await expect(page).toHaveURL(/version=completo/);
 });
 
@@ -154,7 +154,7 @@ test("a deep link opens its step and an unsafe return path falls back home", asy
 	page,
 }) => {
 	await page.goto("/tutorial?version=completo&paso=19&volver=//evil.com");
-	await expect(counter(page)).toHaveText("19 / 21");
+	await expect(counter(page)).toHaveText("19 / 23");
 	await expect(page.getByRole("heading", { name: "En viaje" })).toBeVisible();
 	await page
 		.getByRole("button", { name: "Salir del tutorial" })

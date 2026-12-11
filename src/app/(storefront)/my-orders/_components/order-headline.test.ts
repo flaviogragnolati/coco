@@ -41,10 +41,12 @@ describe("orderHeadline", () => {
 	it.each([
 		[null, "Tu pedido está confirmado"],
 		["submitted", "Tu pedido está confirmado"],
-		["preparation", "Estamos preparando la compra"],
+		["awaitingClosing", "Tu pedido espera el cierre"],
 		["supplier", "Le estamos comprando al proveedor"],
-		["packaging", "Estamos armando tu paquete"],
+		["carrier", "Tu pedido está en manos del transporte"],
 		["shipping", "Tu pedido está viajando a Ushuaia"],
+		["preparing", "Estamos armando tu pedido"],
+		["ready", "Tu pedido está listo para entregar"],
 	] as const)("an order under way at %s reads «%s»", (stageKey, title) => {
 		expect(
 			orderHeadline({ ...base, status: "inProgress", stageKey }).title,

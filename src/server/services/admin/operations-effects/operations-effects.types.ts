@@ -163,7 +163,7 @@ export type AdminPackageChangeSet = {
 	 */
 	shipmentId?: number;
 	writtenOffLines?: AdminPackagedLineChange[];
-	/** Lines a fractionation just created on the outbound leg. */
+	/** Lines a fractionation just created, or a promotion moved, on the outbound leg. */
 	packagedLines?: AdminPackagedLineChange[];
 	/** Lines a package-level exception affected, mirroring the shipment change set. */
 	movedLines?: AdminPackagedLineChange[];
@@ -182,6 +182,10 @@ export type AdminPackageEffectHandler = {
 		changeSet: AdminPackageChangeSet,
 	) => Promise<AdminOperationsEffectSummary[]>;
 	onPackageFractionated: (
+		ctx: AdminOperationsEffectContext,
+		changeSet: AdminPackageChangeSet,
+	) => Promise<AdminOperationsEffectSummary[]>;
+	onPackagePromoted: (
 		ctx: AdminOperationsEffectContext,
 		changeSet: AdminPackageChangeSet,
 	) => Promise<AdminOperationsEffectSummary[]>;

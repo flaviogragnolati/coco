@@ -25,6 +25,8 @@ import {
 	type CustomerOrderLineTone,
 	summarizeOrderJourney,
 } from "~/features/tracking/customer-order-journey";
+import { readJourneyDetailFacts } from "~/features/tracking/order-journey-detail";
+import { OrderJourneyStageDetail } from "~/features/tracking/order-journey-stage-detail";
 import { OrderJourneyTrack } from "~/features/tracking/order-journey-track";
 import { OrderClosingNotice } from "~/features/weekly-closing/order-closing-notice";
 import { cn } from "~/lib/utils";
@@ -224,6 +226,9 @@ export function OrderDetailView({
 		status.key === "awaitingPayment" ||
 		status.key === "verifyingPayment";
 	const delivery = describeOrderDelivery(order);
+	const paidAttempt = order.transactions.find(
+		(transaction) => transaction.status === "completed",
+	);
 	const ArrivalIcon = arrivalBanner ? arrivalIcon[arrivalBanner.tone] : null;
 
 	const header = (
@@ -254,7 +259,22 @@ export function OrderDetailView({
 				<p>{headline.text}</p>
 			</div>
 			{showTrack ? (
-				<OrderJourneyTrack caption={summary.caption} stages={summary.stages} />
+				<OrderJourneyTrack
+					caption={summary.caption}
+					detail={
+						stageKey && stageKey !== "delivery" ? (
+							<OrderJourneyStageDetail
+								delivery={delivery}
+								paidAt={paidAttempt?.completedAt ?? null}
+								stageKey={stageKey}
+								{...readJourneyDetailFacts(
+									journeyItems.map((item) => item.timeline),
+								)}
+							/>
+						) : null
+					}
+					stages={summary.stages}
+				/>
 			) : null}
 			<OrderClosingNotice
 				orderCreatedAt={order.createdAt}

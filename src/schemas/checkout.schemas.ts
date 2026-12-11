@@ -329,6 +329,8 @@ export const orderDetailSchema = orderListItemSchema.extend({
 			providerStatus: z.string().nullable(),
 			failureCode: z.string().nullable(),
 			failureMessage: z.string().nullable(),
+			/** When the money moved; for a transfer, the bank's time (ADR 0016). */
+			completedAt: z.date().nullish(),
 			createdAt: z.date(),
 			...attemptTransferDiscountFields,
 			paymentMethod: checkoutPaymentMethodSchema.pick({

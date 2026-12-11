@@ -999,10 +999,10 @@ export async function fractionate(
  * `readyForShipment` because its `received` recorded the **inbound** arrival —
  * keeping it would claim an arrival at the customer that has not happened.
  *
- * Publishes **no domain event**. `package.cartItem.packaged` is keyed on
- * `(packageId, packageLotItemId, cartItemId)` and `registerDispatch` already
- * published exactly those values for this row, so a re-emit would be deduped into
- * silence. The audit log is the record; this is a decision, not an omission.
+ * Publishes `package.cartItem.packaged` for the outbound leg, so the customer
+ * sees "Listo para entregar" as after a fractionation. `registerDispatch`
+ * already used the plain key for these ids, so this one carries a leg suffix
+ * (QA #140); the audit log still records the decision.
  */
 export async function promote(
 	input: PackagePromoteInput,
@@ -1045,6 +1045,7 @@ export async function promote(
 		}
 
 		const before = await detailOf(tx, record.id, database);
+		const packageName = input.name ?? record.name;
 
 		await updatePackageLeg(tx, record.id, "outbound");
 		await attributePackageAllocationsToSource(tx, record.id);
@@ -1054,6 +1055,24 @@ export async function promote(
 		}
 
 		const after = await detailOf(tx, record.id, database);
+
+		await sideEffects.onPackagePromoted(
+			{ db: tx, actor, source: "package" },
+			{
+				packageId: record.id,
+				packageName,
+				packagedLines: liveLines.map((line) => ({
+					packageId: record.id,
+					packageLotItemId: line.id,
+					lotItemId: line.lotItemId,
+					allocations: line.packageAllocations.map((allocation) => ({
+						cartItemId: allocation.cartItemLotItem.cartItem.id,
+						cartId: allocation.cartItemLotItem.cartItem.cartId,
+						quantity: allocation.quantity.toString(),
+					})),
+				})),
+			},
+		);
 
 		await writeAdminAuditLog(tx, {
 			action: "package.promote",

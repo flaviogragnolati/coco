@@ -4,9 +4,12 @@ import {
 	customerNoticeDetail,
 	customerNoticeReason,
 	customerTrackingEventLabelMap,
+	foldUserTrackingStages,
+	isOutboundPackagedEvent,
 	trackingEventLabelMap,
 	userTrackingNoticeKindByEventType,
 	userTrackingStageByEventType,
+	userTrackingStageForEvent,
 } from "./tracking-display";
 
 test("an exception carries the admin reason", () => {
@@ -145,4 +148,71 @@ test("customers read a plain roll over title; admin keeps the allocation stage",
 	for (const label of Object.values(customerTrackingEventLabelMap)) {
 		expect(label).not.toMatch(/asignaci/i);
 	}
+});
+
+const inbound = { leg: "inbound", shipmentId: "7" };
+const outbound = { leg: "outbound", packageId: "12" };
+
+test.each([
+	["submittedToOrder", {}, "awaitingClosing"],
+	["includedInOperation", {}, "supplier"],
+	["allocatedToLotItem", {}, "supplier"],
+	["includedInSupplierOrder", {}, "supplier"],
+	["supplierConfirmed", {}, "supplier"],
+	["packaged", inbound, "carrier"],
+	["movedInInternalShipment", {}, "shipping"],
+	["receivedAtWarehouse", {}, "preparing"],
+	["packaged", outbound, "ready"],
+	["movedInEndUserShipment", {}, "ready"],
+	["delivered", {}, "delivery"],
+] as const)("%s (%j) reaches the %s stage", (eventType, metadata, stage) => {
+	expect(userTrackingStageForEvent(eventType, metadata)).toBe(stage);
+});
+
+test.each([
+	"arrivedAtPickupPoint",
+	"fulfillmentException",
+	"rolledOverPostAllocation",
+	"cartItemCancelled",
+	"cartItemQuantityChanged",
+] as const)("%s stays a notice, never a stage", (eventType) => {
+	expect(userTrackingStageForEvent(eventType, {})).toBeUndefined();
+});
+
+test("a packaged event without a leg is told apart by its producer", () => {
+	// registerDispatch names its shipment; a fractionation names only the package.
+	expect(isOutboundPackagedEvent({ shipmentId: "7", packageId: "3" })).toBe(
+		false,
+	);
+	expect(isOutboundPackagedEvent({ packageId: "12", packageName: "Ana" })).toBe(
+		true,
+	);
+	expect(isOutboundPackagedEvent(null)).toBe(false);
+});
+
+test("the payment reaches waiting for the closing, with the order confirmed", () => {
+	const fold = foldUserTrackingStages([
+		{ eventType: "submittedToOrder", metadata: {} },
+	]);
+
+	expect(fold.current).toBe("awaitingClosing");
+	expect(fold.latest.get("submitted")).toBe(fold.latest.get("awaitingClosing"));
+});
+
+test("an outbound packaging after the warehouse arrival is ready to deliver, not with the carrier", () => {
+	const fold = foldUserTrackingStages([
+		{ eventType: "submittedToOrder", metadata: {} },
+		{ eventType: "supplierConfirmed", metadata: {} },
+		{ eventType: "packaged", metadata: inbound },
+		{ eventType: "movedInInternalShipment", metadata: {} },
+		{ eventType: "receivedAtWarehouse", metadata: {} },
+		{ eventType: "packaged", metadata: outbound },
+	]);
+
+	expect(fold.current).toBe("ready");
+	expect(fold.latest.get("carrier")?.metadata).toBe(inbound);
+});
+
+test("nothing reached, no stage", () => {
+	expect(foldUserTrackingStages([]).current).toBeNull();
 });

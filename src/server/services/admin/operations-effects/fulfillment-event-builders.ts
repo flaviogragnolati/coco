@@ -72,6 +72,19 @@ function packagedKey(input: {
 }
 
 /**
+ * Promotion flips an inbound package onto the outbound leg without new lines,
+ * so `packagedKey` already names the dispatch's event for these exact ids. The
+ * leg suffix keeps the outbound fact distinct; old keys stay byte-identical.
+ */
+function promotedPackagedKey(input: {
+	packageId: number;
+	packageLotItemId: number;
+	cartItemId: number;
+}) {
+	return `${packagedKey(input)}:outbound`;
+}
+
+/**
  * Shared by both legs. The internal shape is unchanged — those keys are already
  * in the outbox and must stay byte-identical — and the end-user leg adds a
  * segment, so the two can never collide even on hand-edited data.
@@ -144,11 +157,12 @@ export function buildPackagedEvents(
 	ctx: AdminOperationsEffectContext,
 	changeSet: { packagedLines?: AdminPackagedLineChange[] },
 	metadata: Record<string, string>,
+	key: typeof packagedKey = packagedKey,
 ): DomainEventInput[] {
 	return (changeSet.packagedLines ?? []).flatMap((line) =>
 		line.allocations.map((allocation) => ({
 			type: "package.cartItem.packaged" as const,
-			eventKey: packagedKey({
+			eventKey: key({
 				packageId: line.packageId,
 				packageLotItemId: line.packageLotItemId,
 				cartItemId: allocation.cartItemId,
@@ -172,7 +186,10 @@ export function buildShipmentPackagedEvents(
 	ctx: AdminOperationsEffectContext,
 	changeSet: AdminShipmentChangeSet,
 ): DomainEventInput[] {
-	return buildPackagedEvents(ctx, changeSet, shipmentMetadata(changeSet));
+	return buildPackagedEvents(ctx, changeSet, {
+		...shipmentMetadata(changeSet),
+		leg: "inbound",
+	});
 }
 
 const movementTypeByLeg = {
@@ -365,7 +382,26 @@ export function buildFractionationEvents(
 	ctx: AdminOperationsEffectContext,
 	changeSet: AdminPackageChangeSet,
 ): DomainEventInput[] {
-	return buildPackagedEvents(ctx, changeSet, packageMetadata(changeSet));
+	return buildPackagedEvents(ctx, changeSet, {
+		...packageMetadata(changeSet),
+		leg: "outbound",
+	});
+}
+
+/**
+ * A promoted package is the customer's own box from now on: the outbound
+ * `packaged` fact the customer journey reads as "Listo para entregar".
+ */
+export function buildPromotionEvents(
+	ctx: AdminOperationsEffectContext,
+	changeSet: AdminPackageChangeSet,
+): DomainEventInput[] {
+	return buildPackagedEvents(
+		ctx,
+		changeSet,
+		{ ...packageMetadata(changeSet), leg: "outbound", promoted: "true" },
+		promotedPackagedKey,
+	);
 }
 
 /**

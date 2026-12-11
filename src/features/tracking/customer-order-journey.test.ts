@@ -62,7 +62,7 @@ function makeItem(
 		quantityLabel: "1 unidad",
 		timeline: makeTimeline({
 			cartItemId: overrides.cartItemId,
-			currentStage: "preparation",
+			currentStage: "awaitingClosing",
 		}),
 		...overrides,
 	};
@@ -99,7 +99,7 @@ test("two items on the same stage unify, keeping the newest timestamp per stage"
 			cartItemId: 1,
 			timeline: makeTimeline({
 				cartItemId: 1,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				createdAt: "2026-03-01T10:00:00.000Z",
 			}),
 		}),
@@ -107,7 +107,7 @@ test("two items on the same stage unify, keeping the newest timestamp per stage"
 			cartItemId: 2,
 			timeline: makeTimeline({
 				cartItemId: 2,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				createdAt: "2026-03-04T10:00:00.000Z",
 			}),
 		}),
@@ -126,7 +126,7 @@ test("unified notices are prefixed by product and sorted by date", () => {
 			productName: "Yerba",
 			timeline: makeTimeline({
 				cartItemId: 1,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices: [
 					{
 						eventType: "fulfillmentException",
@@ -142,7 +142,7 @@ test("unified notices are prefixed by product and sorted by date", () => {
 			productName: "Azúcar",
 			timeline: makeTimeline({
 				cartItemId: 2,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices: [
 					{
 						eventType: "cartItemQuantityChanged",
@@ -201,7 +201,7 @@ test("items on different stages unfold into per-item journeys", () => {
 	expect(view.mode).toBe("perItem");
 	if (view.mode !== "perItem") return;
 	expect(view.items.map((item) => item.currentStageLabel)).toStrictEqual([
-		"Preparación",
+		"Esperando el cierre",
 		"En viaje",
 	]);
 });
@@ -222,7 +222,7 @@ test("one cancelled item next to an active one unfolds", () => {
 			cartItemId: 2,
 			timeline: makeTimeline({
 				cartItemId: 2,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices: cancelledNotice,
 			}),
 		}),
@@ -248,7 +248,7 @@ test("every item cancelled on the same stage stays unified and flags cancellatio
 			cartItemId: 1,
 			timeline: makeTimeline({
 				cartItemId: 1,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices,
 			}),
 		}),
@@ -256,7 +256,7 @@ test("every item cancelled on the same stage stays unified and flags cancellatio
 			cartItemId: 2,
 			timeline: makeTimeline({
 				cartItemId: 2,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices,
 			}),
 		}),
@@ -360,7 +360,7 @@ test("a delivery change notice keeps both its change line and the admin reason",
 			cartItemId: 1,
 			timeline: makeTimeline({
 				cartItemId: 1,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices: [
 					{
 						eventType: "deliveryPreferenceChanged",
@@ -427,7 +427,7 @@ test("each line carries its own stage and its own notices, without a product pre
 		cartItemId: 2,
 		timeline: makeTimeline({
 			cartItemId: 2,
-			currentStage: "preparation",
+			currentStage: "awaitingClosing",
 			notices: [
 				{
 					eventType: "rolledOverPreAllocation",
@@ -445,7 +445,7 @@ test("each line carries its own stage and its own notices, without a product pre
 	expect(lines.map(({ stageLabel, tone }) => [stageLabel, tone])).toStrictEqual(
 		[
 			["En viaje", "active"],
-			["Preparación", "active"],
+			["Esperando el cierre", "active"],
 		],
 	);
 	expect(lines[1]?.notices.map((notice) => notice.label)).toStrictEqual([
@@ -458,7 +458,7 @@ test("a delivered line and a cancelled line say so", () => {
 		cartItemId: 2,
 		timeline: makeTimeline({
 			cartItemId: 2,
-			currentStage: "preparation",
+			currentStage: "awaitingClosing",
 			notices: cancelledNotices,
 		}),
 	});
@@ -478,11 +478,13 @@ test("a unified order shows its stage and what it means", () => {
 		buildCustomerOrderJourneyView([at(1, "supplier"), at(2, "supplier")]),
 	);
 
-	expect(summary.caption).toBe("Etapa 3 de 6");
+	expect(summary.caption).toBe("Etapa 3 de 8");
 	expect(summary.stages.map((stage) => stage.status)).toStrictEqual([
 		"completed",
 		"completed",
 		"current",
+		"pending",
+		"pending",
 		"pending",
 		"pending",
 		"pending",
@@ -508,7 +510,7 @@ test("a split order follows the stage most products share", () => {
 			at(1, "shipping"),
 			at(2, "shipping"),
 			at(3, "shipping"),
-			at(4, "preparation"),
+			at(4, "awaitingClosing"),
 		]),
 	);
 
@@ -520,10 +522,10 @@ test("a split order follows the stage most products share", () => {
 
 test("on a tie the split order follows the furthest stage", () => {
 	const summary = summarizeOrderJourney(
-		buildCustomerOrderJourneyView([at(1, "preparation"), at(2, "packaging")]),
+		buildCustomerOrderJourneyView([at(1, "awaitingClosing"), at(2, "carrier")]),
 	);
 
-	expect(summary.caption).toBe("Empaque · 1 de 2 productos");
+	expect(summary.caption).toBe("En manos del transporte · 1 de 2 productos");
 });
 
 test("cancelled products do not lead the track", () => {
@@ -532,7 +534,7 @@ test("cancelled products do not lead the track", () => {
 			cartItemId,
 			timeline: makeTimeline({
 				cartItemId,
-				currentStage: "preparation",
+				currentStage: "awaitingClosing",
 				notices: cancelledNotices,
 			}),
 		});

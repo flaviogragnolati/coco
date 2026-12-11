@@ -5,6 +5,7 @@ import {
 	buildPackageDeliveryEvents,
 	buildPackageExceptionEvents,
 	buildPackageRecoveredEvents,
+	buildPromotionEvents,
 	buildWriteOffResolvedEvents,
 	buildWriteOffRollOverEvents,
 } from "./fulfillment-event-builders";
@@ -74,10 +75,30 @@ export class PackageEffects implements AdminPackageEffectHandler {
 
 	/**
 	 * Fractionation publishes `package.cartItem.packaged` per outbound allocation.
-	 * The outbound package is a **new** row, so its deterministic keys are new too
-	 * — unlike promotion, which keeps the package id and therefore publishes
-	 * nothing (see `promote` in `package.service.ts`).
+	 * The outbound package is a **new** row, so its deterministic keys are new too.
+	 * Promotion keeps the package id, so it publishes under a leg-suffixed key
+	 * (`onPackagePromoted`).
 	 */
+	async onPackagePromoted(
+		ctx: AdminOperationsEffectContext,
+		changeSet: AdminPackageChangeSet,
+	) {
+		const events = buildPromotionEvents(ctx, changeSet);
+
+		if (events.length === 0) {
+			return skippedSummary(
+				"package.promoted",
+				"No domain events were needed.",
+			);
+		}
+
+		await DomainEventPublisher.publishMany(ctx.db, events);
+		return completedSummary(
+			"package.promoted",
+			events.map((event) => event.eventKey),
+		);
+	}
+
 	async onPackageFractionated(
 		ctx: AdminOperationsEffectContext,
 		changeSet: AdminPackageChangeSet,
