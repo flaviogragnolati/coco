@@ -1,6 +1,7 @@
 import { LogInIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { CartNavButton } from "~/components/cart-nav-button";
+import { FavoritesNavButton } from "~/components/favorites-nav-button";
 import { HelpMenu } from "~/components/help-menu";
 import { MobileNavMenu } from "~/components/mobile-nav-menu";
 import { NavbarCategoryMenu } from "~/components/navbar-category-menu";
@@ -48,6 +49,7 @@ export async function AppNavbar({ session }: AppNavbarProps) {
 				<div className="ml-auto flex items-center gap-2">
 					<ClosingCountdown className="hidden text-muted-foreground text-sm lg:block" />
 					<HelpMenu />
+					<FavoritesNavButton isAuthenticated={Boolean(user)} />
 					<CartNavButton
 						isAuthenticated={Boolean(user)}
 						userId={user?.id ?? null}

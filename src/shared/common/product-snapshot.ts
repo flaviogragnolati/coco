@@ -39,19 +39,24 @@ export function readSnapshotQuantityUnit(snapshot: unknown): {
 
 /**
  * The product a persisted `productSnapshot` points at. The id is null when the
- * snapshot is too old or malformed to carry one.
+ * snapshot is too old or malformed to carry one; the brand, when the product
+ * had none at the time.
  */
 export function readSnapshotProduct(snapshot: unknown): {
 	id: number | null;
 	name: string;
+	brandName: string | null;
 } {
 	const product = asRecord(asRecord(snapshot)?.product);
 	const id = product?.id;
 	const name = product?.name;
+	const brandName = product?.brandName;
 
 	return {
 		id: typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null,
 		name: typeof name === "string" && name.length > 0 ? name : "-",
+		brandName:
+			typeof brandName === "string" && brandName.length > 0 ? brandName : null,
 	};
 }
 

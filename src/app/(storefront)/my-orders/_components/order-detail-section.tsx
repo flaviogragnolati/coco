@@ -15,6 +15,7 @@ import {
 	toOrderJourneyItemInputs,
 } from "../[orderId]/_components/order-detail-view";
 import { OrderPaymentPending } from "../[orderId]/_components/order-payment-pending";
+import { OrderTransferRejected } from "../[orderId]/_components/order-transfer-rejected";
 import { RepeatOrderDialog } from "../[orderId]/_components/repeat-order-dialog";
 import { type OrderArrival, orderArrivalBanner } from "./order-arrival";
 
@@ -31,6 +32,17 @@ function paymentSlotFor(order: OrderDetail) {
 	if (order.status !== "pending") return null;
 
 	const attempt = selectOrderDisplayAttempt(order.transactions);
+	if (attempt?.provider === "external" && attempt.status === "failed") {
+		return (
+			<OrderTransferRejected
+				reason={
+					attempt.failureCode === "external_rejected"
+						? attempt.failureMessage
+						: null
+				}
+			/>
+		);
+	}
 	if (attempt?.provider !== "mercadopago") return null;
 	if (attempt.status === "pending") {
 		return <OrderPaymentPending rejected={false} />;

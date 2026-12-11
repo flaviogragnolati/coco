@@ -197,6 +197,7 @@ export const packageListItemSchema = z.object({
 	order: packageOrderSummarySchema.nullable(),
 	/** Live orders the package's allocations reach. */
 	orderCount: z.number().int().nonnegative(),
+	availableActions: z.array(packageAvailableActionSchema),
 	createdAt: z.date(),
 	updatedAt: z.date(),
 });
@@ -205,7 +206,6 @@ export const packageDetailSchema = packageListItemSchema.extend({
 	packageLines: z.array(packageLineSchema),
 	trackingEvents: z.array(trackingEventSummarySchema),
 	diagnostics: z.array(operationalDiagnosticSchema),
-	availableActions: z.array(packageAvailableActionSchema),
 	/** Received inbound quantity this package still holds unfractionated. */
 	fractionableQuantity: decimalOutputSchema,
 	/** Customers the package's live allocations span — derived, never stored. */

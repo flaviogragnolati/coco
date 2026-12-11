@@ -18,6 +18,7 @@ import {
 	DialogTitle,
 } from "~/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { toneClasses } from "~/components/ui/tone";
 import { CartLineRow } from "~/features/cart/_components/cart-line-row";
 import { homeOfferTerms } from "~/features/cart/cart-mappers";
 import { CompactPurchase } from "~/features/catalog/_components/compact-purchase";
@@ -25,6 +26,7 @@ import { ProductImage } from "~/features/catalog/_components/product-image";
 import { PurchasePrice } from "~/features/catalog/_components/purchase-panel";
 import { toOfferPricing } from "~/features/catalog/purchase-panel";
 import { HomeOfferCard } from "~/features/home/_components/home-offer-card";
+import { cn } from "~/lib/utils";
 import type { ProductPreview } from "~/shared/common/admin-crud/product.types";
 import type { CartItem } from "~/shared/common/cart.types";
 import { formatUnitLabel } from "~/shared/common/commerce.helpers";
@@ -64,7 +66,14 @@ function PreviewWarnings({ warnings }: { warnings: string[] }) {
 	if (warnings.length === 0) return null;
 
 	return (
-		<div className="flex gap-3 border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-900 dark:border-yellow-900/60 dark:bg-yellow-950/40 dark:text-yellow-200">
+		<div
+			className={cn(
+				"flex gap-3 border p-3 text-sm",
+				toneClasses.warning.soft,
+				toneClasses.warning.border,
+				toneClasses.warning.text,
+			)}
+		>
 			<AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
 			<ul className="flex flex-col gap-1">
 				{warnings.map((warning) => (

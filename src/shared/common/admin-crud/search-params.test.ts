@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { idFilterParam } from "./search-params";
+import { enumFilterParam, idFilterParam } from "./search-params";
 
 describe("idFilterParam", () => {
 	test("keeps a valid id as text", () => {
@@ -20,5 +20,28 @@ describe("idFilterParam", () => {
 		["empty array", [] as string[]],
 	])("returns no filter when %s", (_case, value) => {
 		expect(idFilterParam(value)).toBe("");
+	});
+});
+
+describe("enumFilterParam", () => {
+	const allowed = ["pending", "inTransit"] as const;
+
+	test("keeps an allowed value", () => {
+		expect(enumFilterParam("inTransit", allowed, "all")).toBe("inTransit");
+	});
+
+	test("takes the first entry of a repeated param", () => {
+		expect(enumFilterParam(["pending", "inTransit"], allowed, "all")).toBe(
+			"pending",
+		);
+	});
+
+	test.each([
+		["missing", undefined],
+		["empty", ""],
+		["unknown", "shipped"],
+		["wrong case", "INTRANSIT"],
+	])("falls back when %s", (_case, value) => {
+		expect(enumFilterParam(value, allowed, "all")).toBe("all");
 	});
 });

@@ -12,9 +12,9 @@ import {
 } from "./tutorial-script";
 
 describe("tutorial scripts", () => {
-	it("has 12 express steps and 21 complete steps", () => {
+	it("has 12 express steps and 23 complete steps", () => {
 		expect(tutorialScripts.rapido).toHaveLength(12);
-		expect(tutorialScripts.completo).toHaveLength(21);
+		expect(tutorialScripts.completo).toHaveLength(23);
 	});
 
 	it.each(TUTORIAL_VERSIONS)("%s: ids are unique", (version) => {

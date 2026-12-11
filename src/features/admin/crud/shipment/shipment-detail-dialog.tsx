@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { CrudAvailableAction } from "~/features/admin/crud/_components/crud-available-action";
 import {
 	DetailDatesField,
 	DetailDiagnosticList,
@@ -19,7 +18,16 @@ import {
 } from "~/features/admin/crud/_components/crud-detail";
 import { CrudDetailDialogShell } from "~/features/admin/crud/_components/crud-detail-dialog-shell";
 import { JsonPreview } from "~/features/admin/crud/_components/crud-json-preview";
+import {
+	type OpenRecord,
+	RecordNextStep,
+	RecordOtherActions,
+	RecordProgress,
+	RecordRelated,
+	type RelatedGroup,
+} from "~/features/admin/crud/_components/crud-record-detail";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import {
 	packageLegLabelMap,
 	packageStatusConfig,
@@ -29,12 +37,15 @@ import type {
 	ShipmentDetail,
 } from "~/shared/common/admin-crud/shipment.types";
 import type { StatusConfig } from "~/shared/common/admin-crud/status-config";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
 import {
 	deliveryModeLabelMap,
 	shipmentActionLabelMap,
+	shipmentActionPresentation,
 	shipmentStatusConfig,
 	shipmentTypeConfig,
 } from "./shipment.mappers";
+import { shipmentProgress } from "./shipment.progress";
 
 function Resumen({ shipment }: { shipment: ShipmentDetail }) {
 	return (
@@ -49,7 +60,7 @@ function Resumen({ shipment }: { shipment: ShipmentDetail }) {
 			/>
 
 			<DetailSection title="Datos del envío">
-				<DetailGrid columns={3}>
+				<DetailGrid columns={2}>
 					{shipment.type === "endUserDelivery" ? (
 						<DetailField hint={shipment.pickupPoint?.name} label="Entrega">
 							{shipment.deliveryMode ? (
@@ -79,7 +90,7 @@ function Resumen({ shipment }: { shipment: ShipmentDetail }) {
 			</DetailSection>
 
 			<DetailDisclosure title="Datos técnicos: destino y contacto guardados">
-				<div className="grid gap-3 md:grid-cols-2">
+				<div className="grid gap-3">
 					<JsonPreview
 						emptyLabel="Sin datos de destino"
 						value={shipment.destinationAddressSnapshot}
@@ -171,7 +182,7 @@ function Paquetes({ shipment }: { shipment: ShipmentDetail }) {
 
 function Actividad({ shipment }: { shipment: ShipmentDetail }) {
 	return (
-		<div className="grid gap-3 md:grid-cols-2">
+		<div className="grid gap-3">
 			<DetailSection title="Últimos eventos">
 				<DetailEventList events={shipment.trackingEvents} />
 			</DetailSection>
@@ -182,6 +193,90 @@ function Actividad({ shipment }: { shipment: ShipmentDetail }) {
 	);
 }
 
+function ShipmentRecord({
+	shipment,
+	onAction,
+	onOpenRecord,
+}: {
+	shipment: ShipmentDetail;
+	onAction: (action: ShipmentCommandKey) => void;
+	onOpenRecord?: OpenRecord;
+}) {
+	const { nextStep, others } = presentSplit(
+		splitRecordActions("shipment", shipment),
+		shipmentActionLabelMap,
+		shipmentActionPresentation,
+	);
+	const related: RelatedGroup[] = [
+		{
+			label: "Paquetes",
+			refs: shipment.packages.map((pkg) => ({
+				entity: "package",
+				code: pkg.name,
+				id: pkg.id,
+			})),
+		},
+		{
+			label: "Orden de transporte",
+			refs: shipment.carrierOrder
+				? [
+						{
+							entity: "carrierOrder",
+							code: shipment.carrierOrder.code,
+							id: shipment.carrierOrder.id,
+						},
+					]
+				: [],
+		},
+	];
+
+	return (
+		<>
+			<RecordProgress progress={shipmentProgress(shipment)} />
+			<RecordNextStep
+				nextStep={nextStep}
+				onRun={() => {
+					if (nextStep) onAction(nextStep.key);
+				}}
+			/>
+			<RecordOtherActions
+				actions={others}
+				onSelect={(key) => {
+					const entry = shipment.availableActions.find(
+						(candidate) => candidate.action === key,
+					);
+					if (entry) onAction(entry.action);
+				}}
+			>
+				<Button asChild size="sm" variant="outline">
+					<Link href={`/admin/tracking?shipmentId=${shipment.id}`}>
+						Ver tracking
+					</Link>
+				</Button>
+			</RecordOtherActions>
+			<RecordRelated groups={related} onOpenRecord={onOpenRecord} />
+			<Tabs className="w-full" defaultValue="resumen">
+				<TabsList className="flex-wrap" variant="line">
+					<TabsTrigger value="resumen">Resumen</TabsTrigger>
+					<TabsTrigger value="paquetes">
+						Paquetes ({shipment.packages.length})
+					</TabsTrigger>
+					<TabsTrigger value="actividad">Actividad</TabsTrigger>
+				</TabsList>
+				<TabsContent value="resumen">
+					<Resumen shipment={shipment} />
+				</TabsContent>
+				<TabsContent value="paquetes">
+					<Paquetes shipment={shipment} />
+				</TabsContent>
+				<TabsContent value="actividad">
+					<Actividad shipment={shipment} />
+				</TabsContent>
+			</Tabs>
+		</>
+	);
+}
+
 export function ShipmentDetailDialog({
 	open,
 	shipment,
@@ -189,6 +284,7 @@ export function ShipmentDetailDialog({
 	errorMessage,
 	onOpenChange,
 	onAction,
+	onOpenRecord,
 }: {
 	open: boolean;
 	shipment?: ShipmentDetail;
@@ -196,36 +292,13 @@ export function ShipmentDetailDialog({
 	errorMessage?: string;
 	onOpenChange: (open: boolean) => void;
 	onAction: (action: ShipmentCommandKey) => void;
+	onOpenRecord?: OpenRecord;
 }) {
 	return (
 		<CrudDetailDialogShell
 			description="Paquetes transportados, líneas, tracking y diagnósticos del envío."
+			entity="shipment"
 			errorMessage={errorMessage}
-			eyebrow="Envío"
-			footer={
-				shipment ? (
-					<>
-						<Button asChild variant="outline">
-							<Link href={`/admin/tracking?shipmentId=${shipment.id}`}>
-								Ver tracking
-							</Link>
-						</Button>
-						{shipment.availableActions.map((entry) => (
-							<CrudAvailableAction
-								destructive={
-									entry.action === "markDelayed" ||
-									entry.action === "markFailed"
-								}
-								enabled={entry.enabled}
-								key={entry.action}
-								label={shipmentActionLabelMap[entry.action]}
-								onClick={() => onAction(entry.action)}
-								reason={entry.reason}
-							/>
-						))}
-					</>
-				) : null
-			}
 			isLoading={isLoading}
 			onOpenChange={onOpenChange}
 			open={open}
@@ -237,27 +310,15 @@ export function ShipmentDetailDialog({
 					</>
 				) : null
 			}
+			surface="sheet"
 			title={shipment ? shipment.internalCode : "Detalle de envío"}
 		>
 			{shipment ? (
-				<Tabs className="w-full" defaultValue="resumen">
-					<TabsList className="flex-wrap" variant="line">
-						<TabsTrigger value="resumen">Resumen</TabsTrigger>
-						<TabsTrigger value="paquetes">
-							Paquetes ({shipment.packages.length})
-						</TabsTrigger>
-						<TabsTrigger value="actividad">Actividad</TabsTrigger>
-					</TabsList>
-					<TabsContent value="resumen">
-						<Resumen shipment={shipment} />
-					</TabsContent>
-					<TabsContent value="paquetes">
-						<Paquetes shipment={shipment} />
-					</TabsContent>
-					<TabsContent value="actividad">
-						<Actividad shipment={shipment} />
-					</TabsContent>
-				</Tabs>
+				<ShipmentRecord
+					onAction={onAction}
+					onOpenRecord={onOpenRecord}
+					shipment={shipment}
+				/>
 			) : null}
 		</CrudDetailDialogShell>
 	);

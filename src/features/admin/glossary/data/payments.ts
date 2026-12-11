@@ -54,6 +54,39 @@ export const paymentsGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/payments",
 	},
 	{
+		slug: "concepto-fecha-de-la-transferencia",
+		kind: "concept",
+		section: "payments",
+		label: "Fecha de la transferencia",
+		term: "Transfer time",
+		definition:
+			"Cuándo llegó la plata al banco, según el banco. La carga el admin al confirmar la acreditación, precargada con la hora en que el cliente informó el comprobante. Es la hora del pago: decide en qué cierre semanal entra la demanda, aunque el admin confirme días después. Los eventos y la auditoría guardan la hora en que el admin confirmó.",
+		aliases: ["Fecha de liquidación", "Fecha de confirmación"],
+		occurrences: [
+			{
+				code: "UserTransaction.completedAt",
+				db: "user_transaction.completedAt",
+			},
+		],
+		href: "/admin/payments",
+	},
+	{
+		slug: "concepto-transferencia-por-verificar",
+		kind: "concept",
+		section: "payments",
+		label: "Transferencia por verificar",
+		definition:
+			"Un pago externo pendiente con comprobante declarado: el cliente dice que transfirió y falta que un admin lo busque en el banco. Se confirma con la fecha de la transferencia o se rechaza con un motivo que ve el cliente. Rechazarla falla solo ese intento; el pedido sigue esperando el pago. No vence: el cierre es una meta, no un plazo.",
+		aliases: ["Pago por liquidar"],
+		occurrences: [
+			{
+				code: "UserTransaction.declaredReceiptReference",
+				db: "user_transaction.declaredReceiptReference",
+			},
+		],
+		href: "/admin/payments",
+	},
+	{
 		slug: "concepto-descuento-por-transferencia",
 		kind: "concept",
 		section: "payments",

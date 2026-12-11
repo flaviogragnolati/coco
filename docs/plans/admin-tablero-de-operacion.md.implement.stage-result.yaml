@@ -1,0 +1,43 @@
+schema_version: "1.0"
+stage_result:
+  skill_id: "q-code-implement"
+  mode: "standalone"
+  outcome: "completed_with_warnings"
+  authored_outputs: []
+  derived_outputs: []
+  updated_outputs:
+    - "docs/plans/admin-tablero-de-operacion.md"
+  references_added:
+    - "docs/fulfillment-reference.md"
+    - "docs/qa/qa-ciclo-de-vida.md"
+  traceability_delta:
+    - "S1-S6 -> src/shared/common/fulfillment-next-step.ts, src/server/services/admin/operation-board.*"
+    - "C0-C7 -> src/features/admin/crud/*/*-commands.tsx, src/features/admin/crud/_lib/command-presentation.ts"
+    - "U1-U10 -> src/components/ui/{tone,surface,responsive-dialog,stepper,item}, src/features/admin/shell/entity-icons.ts"
+    - "B1-B5 -> src/features/admin/board/, src/app/admin/page.tsx"
+    - "D1-D7 -> src/features/admin/crud/_components/crud-record-detail.tsx, *.progress.ts, detail dialogs and tables"
+    - "X1-X3 -> glossary data, docs/fulfillment-reference.md, docs/qa/qa-ciclo-de-vida.md (146-152)"
+  decisions_added_or_updated:
+    - "Records with a critical diagnostic stay in their station and add a pointer row in the attention block."
+    - "Board loads use one bounded read per group; awaiting transfers have their own oldest-first read."
+    - "splitRecordActions picks the remedy priority when a record's status is off the path (lists and details)."
+    - "Payment attempt list schema exposes userOrder.cart {id, code}; roll-over list schema exposes operation.createdAt."
+    - "QA board cases numbered 146-152 because 116-145 already exist in qa_ticket."
+  risks_added_or_updated:
+    - "No manual browser pass at 1440 px or 390 px."
+  stale_artifacts: []
+  blockers: []
+  warnings:
+    - "Mini review q-review-code (standards): pass with findings, no blockers; four should-fix applied."
+    - "Mini review q-review-code (specification): pass with findings, no blockers; should-fix applied, deliberate deviations recorded in plan section 18."
+    - "Mini review q-review-comments: pass with findings, applied."
+    - "Residual risk: command hooks' loading state not shown; detail sheet blanks during close animation; ResponsiveDialog remounts when crossing 768 px while open."
+    - "Not run: manual browser walkthrough, pnpm qa:seed, pnpm fulfillment:e2e, pnpm db:seed-verify."
+  required_user_actions:
+    - "Walk a full purchase from /admin at 1440 px and 390 px."
+    - "Run pnpm qa:seed to load QA cases 146-152."
+  next_recommended_action: "Manual QA pass of the board (section M of docs/qa/qa-ciclo-de-vida.md), then open the PR."
+orchestration:
+  mode: "standalone"
+  global_state_updated: false
+  reconciliation_required: true

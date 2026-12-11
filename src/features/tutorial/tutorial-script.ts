@@ -6,6 +6,15 @@
  */
 
 import type { UserTrackingStageKey } from "~/shared/common/tracking-display";
+import {
+	DEFAULT_WEEKLY_CLOSING,
+	formatDeliveryLeadTime,
+	formatDeliveryLeadTimeBetween,
+	weekdayPlural,
+} from "~/shared/common/weekly-closing";
+
+/** The tutorial's closing: the default, same as `tutorialWeeklyClosing`. */
+const closing = DEFAULT_WEEKLY_CLOSING;
 
 export type TutorialVersion = "rapido" | "completo";
 
@@ -120,7 +129,7 @@ const steps = {
 		scene: home,
 		target: "home-how-it-works",
 		title: "Comprás junto a otros vecinos",
-		body: "CoCo junta los pedidos de todos los vecinos y hace una sola compra al por mayor. Cerramos los miércoles y la mercadería llega en 7 a 10 días.",
+		body: `CoCo junta los pedidos de todos los vecinos y hace una sola compra al por mayor. Cerramos los ${weekdayPlural(closing.closingWeekday)} y la mercadería llega en ${formatDeliveryLeadTime(closing)}.`,
 	},
 	catalogSearch: {
 		id: "catalog-search",
@@ -141,14 +150,14 @@ const steps = {
 		scene: catalog,
 		target: "product-purchase",
 		title: "Cantidad de a pasos",
-		body: "Con Agregar ponés en el carrito el mínimo, 500 g. Después, con − y + cambiás la cantidad de a 500 g, y el tachito lo saca del carrito.",
+		body: "Con el botón del carrito ponés el mínimo, 500 g. Después, con − y + cambiás la cantidad de a 500 g, y el tachito lo saca del carrito. El corazón de la foto lo guarda en tus favoritos.",
 	},
 	miniCart: {
 		id: "mini-cart",
 		scene: catalogAdded,
 		target: "mini-cart",
 		title: "Tu carrito se arma acá",
-		body: "Al agregar, se abre Tu carrito. Podés cambiar cantidades, seguir comprando o ver el carrito completo.",
+		body: "El número del carrito de arriba cuenta cada producto que agregás. Tocándolo se abre Tu carrito: podés cambiar cantidades, seguir comprando o ver el carrito completo.",
 	},
 	cartEdit: {
 		id: "cart-edit",
@@ -211,7 +220,7 @@ const steps = {
 		scene: { id: "orderDetail", journey: "shipping" },
 		target: "order-journey",
 		title: "Seguís cada etapa",
-		body: "Tu pedido pasa por seis etapas, de la confirmación a la entrega, y te avisamos cada cambio. Suele tardar entre 7 y 10 días desde la preparación.",
+		body: `Tu pedido pasa por ocho etapas, de la confirmación a la entrega, y te avisamos cada cambio. Suele tardar ${formatDeliveryLeadTimeBetween(closing)} desde el cierre.`,
 	},
 } satisfies Record<string, TutorialStep>;
 
@@ -222,28 +231,28 @@ const journeySteps: TutorialStep[] = [
 		scene: { id: "orderDetail", journey: "submitted" },
 		target: "order-journey",
 		title: "Pedido confirmado",
-		body: "Tu pedido quedó registrado junto al de otros vecinos.",
+		body: "Con tu pago acreditado, tu pedido queda confirmado.",
 	},
 	{
-		id: "journey-preparation",
-		scene: { id: "orderDetail", journey: "preparation" },
+		id: "journey-awaiting-closing",
+		scene: { id: "orderDetail", journey: "awaitingClosing" },
 		target: "order-journey",
-		title: "Preparación",
-		body: "CoCo agrupa los pedidos de todos para armar una sola compra grande.",
+		title: "Esperando el cierre",
+		body: "Tu pedido espera el cierre semanal. Ahí CoCo junta los pedidos de todos para armar una sola compra grande.",
 	},
 	{
 		id: "journey-supplier",
 		scene: { id: "orderDetail", journey: "supplier" },
 		target: "order-journey",
-		title: "Compra al proveedor",
-		body: "Le compramos al proveedor la cantidad total. El pedido sale desde origen, muchas veces desde otra provincia.",
+		title: "Confirmación del proveedor",
+		body: "Le compramos al proveedor la cantidad total y esperamos que la confirme. El pedido sale desde origen, muchas veces desde otra provincia.",
 	},
 	{
-		id: "journey-packaging",
-		scene: { id: "orderDetail", journey: "packaging" },
+		id: "journey-carrier",
+		scene: { id: "orderDetail", journey: "carrier" },
 		target: "order-journey",
-		title: "Empaque",
-		body: "Se arma el paquete con tus productos, listo para viajar.",
+		title: "En manos del transporte",
+		body: "El proveedor entrega la mercadería al camión.",
 	},
 	{
 		id: "journey-shipping",
@@ -253,11 +262,25 @@ const journeySteps: TutorialStep[] = [
 		body: "El camión cruza a Chile, atraviesa el Estrecho de Magallanes en balsa, vuelve a la Argentina y cruza la cordillera hasta Ushuaia.",
 	},
 	{
+		id: "journey-preparing",
+		scene: { id: "orderDetail", journey: "preparing" },
+		target: "order-journey",
+		title: "Preparando tu pedido",
+		body: "En Ushuaia armamos el paquete con tus productos.",
+	},
+	{
+		id: "journey-ready",
+		scene: { id: "orderDetail", journey: "ready" },
+		target: "order-journey",
+		title: "Listo para entregar",
+		body: "Te lo llevamos a tu dirección o al punto de retiro que elegiste.",
+	},
+	{
 		id: "journey-delivery",
 		scene: { id: "orderDetail", journey: "delivery" },
 		target: "order-journey",
-		title: "Entrega",
-		body: "Te lo llevamos a tu dirección. Si elegiste un punto de retiro, lo buscás en el horario indicado.",
+		title: "Entregado",
+		body: "Lo recibiste. Si elegiste un punto de retiro, lo buscás en el horario indicado.",
 	},
 ];
 

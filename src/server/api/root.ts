@@ -4,10 +4,12 @@ import { cartRouter } from "./routers/cart.router";
 import { catalogRouter } from "./routers/catalog.router";
 import { checkoutRouter } from "./routers/checkout.router";
 import { companyRouter } from "./routers/company.router";
+import { favoritesRouter } from "./routers/favorites.router";
 import { ordersRouter } from "./routers/orders.router";
 import { profileRouter } from "./routers/profile.router";
 import { supplierApplicationRouter } from "./routers/supplier-application.router";
 import { trackingRouter } from "./routers/tracking.router";
+import { waitlistRouter } from "./routers/waitlist.router";
 
 /**
  * This is the primary router for your server.
@@ -20,9 +22,11 @@ export const appRouter = createTRPCRouter({
 	catalog: catalogRouter,
 	checkout: checkoutRouter,
 	company: companyRouter,
+	favorites: favoritesRouter,
 	orders: ordersRouter,
 	profile: profileRouter,
 	supplierApplication: supplierApplicationRouter,
+	waitlist: waitlistRouter,
 	tracking: trackingRouter,
 });
 

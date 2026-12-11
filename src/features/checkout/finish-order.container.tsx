@@ -4,9 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { WaitlistDialog } from "~/features/waitlist/_components/waitlist-dialog";
+import type { WaitlistPrefill } from "~/features/waitlist/_components/waitlist-form";
 import { useIsMobile } from "~/hooks/use-mobile";
 import type { CartSnapshot } from "~/shared/common/cart.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
+import { TRIAL_STAGE_REFUSAL } from "~/shared/common/trial-stage";
 import { useCartStore } from "~/store/cart-store";
 import {
 	useCheckoutDraft,
@@ -28,9 +31,14 @@ import {
 	FinishOrderMobileBar,
 	FinishOrderPanel,
 } from "./finish-order-panel";
+import {
+	PAYMENT_CHOICE_PARAM,
+	readPaymentChoice,
+} from "./payment-choice-param";
 import { paymentMethodCopy } from "./payment-method-copy";
 import { PaymentSheet } from "./payment-sheet";
 import { TermsDialog } from "./terms-dialog";
+import { TrialStageNotice } from "./trial-stage-notice";
 import type { CheckoutOptions } from "./use-checkout-options";
 
 /**
@@ -46,6 +54,7 @@ export function FinishOrder({
 	blockedReason,
 	onLeaveCheckout,
 	leaving,
+	viewer = null,
 }: {
 	userId: string;
 	/** The live cart the screen shows, so totals follow every edit. */
@@ -57,6 +66,8 @@ export function FinishOrder({
 	blockedReason: string | null;
 	onLeaveCheckout: () => void;
 	leaving: boolean;
+	/** Prefills the trial stage sign-up. */
+	viewer?: WaitlistPrefill;
 }) {
 	const router = useRouter();
 	const utils = api.useUtils();
@@ -68,6 +79,13 @@ export function FinishOrder({
 	const [sheet, setSheet] = useState<"delivery" | "payment" | null>(null);
 	const [termsOpen, setTermsOpen] = useState(false);
 	const [acceptedTerms, setAcceptedTerms] = useState(false);
+	const [waitlistOpen, setWaitlistOpen] = useState(false);
+	// The server refuses too (QA #134); this only explains why ahead of time.
+	const eligibility = api.waitlist.eligibility.useQuery(undefined, {
+		staleTime: 60_000,
+	});
+	const trialBlocked =
+		eligibility.data?.trialEnabled === true && !eligibility.data.canConfirm;
 	const [idempotencyKey, setIdempotencyKey] = useState(() =>
 		crypto.randomUUID(),
 	);
@@ -80,6 +98,16 @@ export function FinishOrder({
 	const liveOrder = state?.liveOrder ?? null;
 	// The terms of a waiting order were accepted when it was confirmed.
 	const termsGiven = liveOrder !== null || acceptedTerms;
+	const terms = state?.terms ?? null;
+	const termsAvailable = liveOrder !== null || terms !== null;
+	// A new version (after a refused confirmation, say) must be read again.
+	const termsId = terms?.id ?? null;
+	const shownTermsId = useRef(termsId);
+	useEffect(() => {
+		if (shownTermsId.current === termsId) return;
+		shownTermsId.current = termsId;
+		setAcceptedTerms(false);
+	}, [termsId]);
 
 	// A repeated key answers with the attempt it created, whatever it was for:
 	// a new choice needs a new key, a plain retry keeps the old one.
@@ -92,6 +120,17 @@ export function FinishOrder({
 			].join(":")
 		: "";
 	const previousChoice = useRef(choiceKey);
+
+	// `/cart?pago=…` from the order page picks the method once, then the
+	// address bar is cleaned so a reload keeps the customer's own choice.
+	useEffect(() => {
+		const provider = readPaymentChoice(window.location.search);
+		if (!provider) return;
+		updateDraft(userId, { provider });
+		const url = new URL(window.location.href);
+		url.searchParams.delete(PAYMENT_CHOICE_PARAM);
+		window.history.replaceState(null, "", url);
+	}, [updateDraft, userId]);
 	useEffect(() => {
 		if (previousChoice.current === choiceKey) return;
 		previousChoice.current = choiceKey;
@@ -131,20 +170,32 @@ export function FinishOrder({
 	const total = cart.totals[0];
 	if (!total) return null;
 
-	const charge = getCheckoutCharge(
-		cart,
-		selection.paymentMethod,
-		state.transferDiscountPercent,
-	);
-	const blockers = finishBlockers(selection, { acceptedTerms: termsGiven });
+	const blockers = finishBlockers(selection, {
+		acceptedTerms: termsGiven,
+		termsAvailable,
+	});
 	const method = selection.paymentMethod;
+	// Only a transfer still waiting for the money is kept; a rejected one is
+	// replaced by a new attempt on the same order.
+	const openCharge = liveOrder?.openCharge ?? null;
 	const keepsTransfer =
-		liveOrder !== null &&
+		openCharge !== null &&
 		method?.provider === "external" &&
-		method.id === liveOrder.paymentMethodId;
+		method.id === liveOrder?.paymentMethodId;
+	// The open transfer keeps the amount it froze (ADR 0013); only a new attempt
+	// is priced with today's percent.
+	const charge =
+		keepsTransfer && openCharge
+			? openCharge
+			: getCheckoutCharge(
+					cart,
+					selection.paymentMethod,
+					state.transferDiscountPercent,
+				);
 
 	const reason =
 		blockedReason ??
+		(trialBlocked ? TRIAL_STAGE_REFUSAL : null) ??
 		(cartBusy ? "Esperá a que se guarden los cambios de tu carrito." : null) ??
 		(blockers[0] ? finishBlockerMessages[blockers[0]] : null);
 
@@ -156,6 +207,7 @@ export function FinishOrder({
 		if (!charge) return;
 		const input = toConfirmInput(selection, {
 			acceptedTerms: termsGiven,
+			termsDocumentId: liveOrder ? null : termsId,
 			expectedAmount: charge.amount,
 			idempotencyKey,
 		});
@@ -194,7 +246,23 @@ export function FinishOrder({
 				onOpenTerms={() => setTermsOpen(true)}
 				selection={selection}
 				total={total}
+				trialNotice={
+					trialBlocked ? (
+						<TrialStageNotice
+							onJoin={() => setWaitlistOpen(true)}
+							onWaitlist={eligibility.data?.onWaitlist ?? false}
+						/>
+					) : null
+				}
 			/>
+			{trialBlocked ? (
+				<WaitlistDialog
+					onDismiss={() => setWaitlistOpen(false)}
+					onJoined={() => void utils.waitlist.eligibility.invalidate()}
+					open={waitlistOpen}
+					prefill={viewer}
+				/>
+			) : null}
 			{liveOrder && liveOrder.release !== "release" ? null : (
 				<FinishOrderMobileBar
 					action={action}
@@ -240,7 +308,7 @@ export function FinishOrder({
 				onAccept={() => setAcceptedTerms(true)}
 				onOpenChange={setTermsOpen}
 				open={termsOpen}
-				termsText={state.termsText}
+				terms={terms}
 			/>
 		</>
 	);

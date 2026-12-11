@@ -249,8 +249,14 @@ const externalPayment: CheckoutPaymentMethod = {
 	active: true,
 };
 
-const TERMS_TEXT =
-	"Términos de ejemplo. Al confirmar un pedido real aceptás los términos y condiciones vigentes de CoCo, que vas a poder leer completos en este paso.";
+/** A stand-in: the real terms live in the database and are read at /terminos. */
+const TUTORIAL_TERMS = {
+	id: 1,
+	kind: "terms" as const,
+	version: 1,
+	publishedAt: new Date("2026-12-11T15:00:00.000Z"),
+	text: "Términos de ejemplo. Al confirmar un pedido real aceptás los términos y condiciones vigentes de CoCo, que vas a poder leer completos en este paso.",
+};
 
 const ORDER_CODE = "EJEMPLO";
 const CART_CODE = "EJEMPLO-ARMADO";
@@ -451,7 +457,7 @@ export function buildTutorialFixtures(now: Date): TutorialFixtures {
 			addresses: [address],
 			pickupPoints: [pickupPoint],
 			paymentMethods: [mercadoPago, externalPayment],
-			termsText: TERMS_TEXT,
+			terms: TUTORIAL_TERMS,
 			transferDiscountPercent: TUTORIAL_TRANSFER_DISCOUNT_PERCENT,
 		},
 		paymentMethod: mercadoPago,

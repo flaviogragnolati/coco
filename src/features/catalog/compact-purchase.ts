@@ -5,8 +5,24 @@ import type {
 import {
 	formatQuantity,
 	getStepQuantity,
+	isFixedQuantity,
 	type ProductPresentation,
 } from "~/shared/common/commerce.helpers";
+
+/**
+ * What the card shows beside and under its price: the cart button while the
+ * product is out of the cart; once in, a stepper, or the quantity with a ✕
+ * when the terms allow a single one.
+ */
+export type CompactPurchaseView = "add" | "stepper" | "fixed";
+
+export function getCompactPurchaseView(
+	terms: CatalogClientTerms,
+	inCartQuantity: string | null,
+): CompactPurchaseView {
+	if (inCartQuantity === null) return "add";
+	return isFixedQuantity(terms) ? "fixed" : "stepper";
+}
 
 /**
  * Accessible names for the compact card's controls, and its announcement once

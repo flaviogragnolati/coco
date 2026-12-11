@@ -6,6 +6,10 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "~/components/ui/tooltip";
+import {
+	type CommandPresentation,
+	familyOutlineVariant,
+} from "~/features/admin/crud/_lib/command-presentation";
 
 /**
  * One command button rendered straight from the server's `availableActions`. The
@@ -17,22 +21,36 @@ export function CrudAvailableAction({
 	enabled,
 	reason,
 	destructive,
+	presentation,
+	size,
 	onClick,
 }: {
 	label: string;
 	enabled: boolean;
 	reason?: string;
 	destructive?: boolean;
+	/** The command's fixed icon and family; wins over `destructive`. */
+	presentation?: CommandPresentation;
+	size?: "sm" | "default";
 	onClick: () => void;
 }) {
+	const Icon = presentation?.icon;
+	const variant = presentation
+		? familyOutlineVariant[presentation.family]
+		: destructive
+			? "destructive"
+			: "outline";
+	const content = (
+		<>
+			{Icon ? <Icon aria-hidden data-icon="inline-start" /> : null}
+			{label}
+		</>
+	);
+
 	if (enabled) {
 		return (
-			<Button
-				onClick={onClick}
-				type="button"
-				variant={destructive ? "destructive" : "outline"}
-			>
-				{label}
+			<Button onClick={onClick} size={size} type="button" variant={variant}>
+				{content}
 			</Button>
 		);
 	}
@@ -46,10 +64,11 @@ export function CrudAvailableAction({
 					aria-disabled
 					className="opacity-50"
 					onClick={(event) => event.preventDefault()}
+					size={size}
 					type="button"
-					variant={destructive ? "destructive" : "outline"}
+					variant={variant}
 				>
-					{label}
+					{content}
 				</Button>
 			</TooltipTrigger>
 			<TooltipContent>{reason ?? "Acción no disponible"}</TooltipContent>

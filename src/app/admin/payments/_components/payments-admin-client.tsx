@@ -26,6 +26,7 @@ import {
 	Field,
 	FieldContent,
 	FieldDescription,
+	FieldError,
 	FieldGroup,
 	FieldLabel,
 } from "~/components/ui/field";
@@ -43,6 +44,7 @@ import {
 	DetailSection,
 	DetailSectionTitle,
 } from "~/features/admin/crud/_components/crud-detail";
+import { NextStepButton } from "~/features/admin/crud/_components/crud-next-step";
 import { CrudPageShell } from "~/features/admin/crud/_components/crud-page-shell";
 import { CrudSortToggle } from "~/features/admin/crud/_components/crud-sort-toggle";
 import {
@@ -53,11 +55,24 @@ import {
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
+import {
+	paymentActionLabelMap,
+	paymentActionPresentation,
+	presentAction,
+} from "~/features/admin/crud/_lib/command-presentation";
 import { sortByDate } from "~/features/admin/crud/_lib/crud-list-sort";
+import {
+	formatAttemptRefs,
+	reconcileUnavailableReason,
+	resolvePaymentStatus,
+} from "~/features/admin/crud/payment/payment.mappers";
+import { usePaymentCommands } from "~/features/admin/crud/payment/payment-commands";
 import {
 	formatTransferDiscountPercent,
 	TransferDiscountBreakdownRows,
 } from "~/features/cart/_components/transfer-total";
+import { externalPaymentConfigUpdateInputSchema } from "~/schemas/admin/payment.schemas";
 import type {
 	CrudColumn,
 	CrudSortDirection,
@@ -68,21 +83,19 @@ import type {
 	MercadoPagoSettings,
 	PaymentAttemptDetail,
 	PaymentAttemptListItem,
-	PaymentAttemptRejectInput,
-	PaymentAttemptSettleInput,
 	PaymentEventDetail,
 	PaymentEventListItem,
 	PaymentProviderConfig,
 } from "~/shared/common/admin-crud/payment.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
+import {
+	formatAdminOrderLabel,
+	transferReference,
+} from "~/shared/common/order-number";
 import { TRANSFER_DISCOUNT_MAX_PERCENT } from "~/shared/common/transfer-discount";
 import { api } from "~/trpc/react";
-import {
-	formatAttemptRefs,
-	reconcileUnavailableReason,
-	resolvePaymentStatus,
-} from "./payment.mappers";
+import { DeclaredTransfersTable } from "./declared-transfers-table";
 
 const EXTERNAL_PROVIDER = "external";
 
@@ -110,102 +123,16 @@ function PaymentStatusBadge({ status }: { status: string }) {
 	return <StatusChip config={resolvePaymentStatus(status)} />;
 }
 
-/**
- * The settle/reject pair only renders while the attempt is `pending`: a
- * successful action refetches the detail with its new status, which is what
- * clears these inputs (ADR 0010 — an external payment is settled by hand).
- */
-function ExternalAttemptActions({
-	attempt,
-	onSettle,
-	isSettling,
-	onReject,
-	isRejecting,
-}: {
-	attempt: PaymentAttemptDetail;
-	onSettle: (input: PaymentAttemptSettleInput) => void;
-	isSettling: boolean;
-	onReject: (input: PaymentAttemptRejectInput) => void;
-	isRejecting: boolean;
-}) {
-	const [receiptReference, setReceiptReference] = useState(
-		attempt.declaredReceiptReference ?? "",
-	);
-	const [note, setNote] = useState("");
-	const [reason, setReason] = useState("");
-	const isBusy = isSettling || isRejecting;
-
-	return (
-		<div className="grid gap-3 md:grid-cols-2">
-			<DetailSection
-				description="Verificá la transferencia en el banco antes de liquidar: el pedido pasa a preparación y no se deshace solo."
-				title="Marcar cobrado"
-			>
-				<Input
-					onChange={(event) => setReceiptReference(event.target.value)}
-					placeholder="Referencia del comprobante"
-					value={receiptReference}
-				/>
-				<Textarea
-					onChange={(event) => setNote(event.target.value)}
-					placeholder="Nota (opcional)"
-					value={note}
-				/>
-				<Button
-					disabled={isBusy || receiptReference.trim().length < 3}
-					onClick={() =>
-						onSettle({
-							id: attempt.id,
-							receiptReference: receiptReference.trim(),
-							note: note.trim() || null,
-						})
-					}
-					type="button"
-				>
-					<CheckCircle2Icon data-icon="inline-start" />
-					Marcar cobrado
-				</Button>
-			</DetailSection>
-			<DetailSection
-				description="El pedido queda como fallido y el usuario ve el motivo."
-				title="Rechazar"
-			>
-				<Input
-					onChange={(event) => setReason(event.target.value)}
-					placeholder="Motivo del rechazo"
-					value={reason}
-				/>
-				<Button
-					className="mt-auto"
-					disabled={isBusy || reason.trim().length < 5}
-					onClick={() => onReject({ id: attempt.id, reason: reason.trim() })}
-					type="button"
-					variant="outline"
-				>
-					<XCircleIcon data-icon="inline-start" />
-					Rechazar
-				</Button>
-			</DetailSection>
-		</div>
-	);
-}
-
 function AttemptDetail({
 	attempt,
 	onReconcile,
 	isReconciling,
-	onSettle,
-	isSettling,
-	onReject,
-	isRejecting,
+	onVerify,
 }: {
 	attempt: PaymentAttemptDetail | null;
 	onReconcile: (id: number) => void;
 	isReconciling: boolean;
-	onSettle: (input: PaymentAttemptSettleInput) => void;
-	isSettling: boolean;
-	onReject: (input: PaymentAttemptRejectInput) => void;
-	isRejecting: boolean;
+	onVerify: (attempt: PaymentAttemptDetail) => void;
 }) {
 	if (!attempt) return null;
 
@@ -217,7 +144,14 @@ function AttemptDetail({
 			<CardHeader>
 				<CardTitle>Detalle del intento #{attempt.id}</CardTitle>
 				<CardDescription>
-					{attempt.userOrder.code} · {attempt.userOrder.user.email}
+					{formatAdminOrderLabel(attempt.userOrder)} ·{" "}
+					{attempt.userOrder.user.email} ·{" "}
+					<EntityRef
+						code={attempt.userOrder.cart.code}
+						entity="cart"
+						id={attempt.userOrder.cart.id}
+						size="sm"
+					/>
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
@@ -268,7 +202,14 @@ function AttemptDetail({
 										{attempt.declaredReceiptReference ?? "Sin declarar"}
 									</span>
 								</DetailField>
-								<DetailField label="Referencia liquidada">
+								<DetailField
+									hint={
+										attempt.completedAt
+											? `Transferida el ${formatDate(attempt.completedAt)}`
+											: `Referencia del cliente: ${transferReference(attempt.userOrder.id)}`
+									}
+									label="Referencia liquidada"
+								>
 									<span className="break-all font-mono">
 										{attempt.externalTransactionId ?? "Sin dato"}
 									</span>
@@ -307,14 +248,21 @@ function AttemptDetail({
 				) : null}
 				{isExternal ? (
 					attempt.status === "pending" ? (
-						<ExternalAttemptActions
-							attempt={attempt}
-							isRejecting={isRejecting}
-							isSettling={isSettling}
-							key={attempt.id}
-							onReject={onReject}
-							onSettle={onSettle}
-						/>
+						<div>
+							<NextStepButton
+								action={presentAction(
+									{
+										action: attempt.declaredReceiptReference
+											? "verify"
+											: "settle",
+										enabled: true,
+									},
+									paymentActionLabelMap,
+									paymentActionPresentation,
+								)}
+								onRun={() => onVerify(attempt)}
+							/>
+						</div>
 					) : (
 						<p className="text-muted-foreground text-xs">
 							El intento ya no está pendiente: no admite liquidación ni rechazo.
@@ -733,6 +681,21 @@ function ConfigEditor({
 	);
 }
 
+type BankFieldErrors = Partial<Record<"cbu" | "alias" | "taxId", string>>;
+
+function readBankFieldErrors(
+	issues: readonly { path: readonly PropertyKey[]; message: string }[],
+): BankFieldErrors {
+	const errors: BankFieldErrors = {};
+	for (const issue of issues) {
+		const field = issue.path[1];
+		if (field === "cbu" || field === "alias" || field === "taxId") {
+			errors[field] ??= issue.message;
+		}
+	}
+	return errors;
+}
+
 function ExternalConfigEditor({
 	config,
 	onSubmit,
@@ -751,6 +714,7 @@ function ExternalConfigEditor({
 	);
 	// Kept as typed: a number input reports "" while "7." is half written.
 	const [discountDraft, setDiscountDraft] = useState("");
+	const [bankErrors, setBankErrors] = useState<BankFieldErrors>({});
 
 	useEffect(() => {
 		if (!config) return;
@@ -760,6 +724,22 @@ function ExternalConfigEditor({
 	}, [config]);
 
 	if (!config || !settings) return <CrudLoadingState />;
+
+	// The customer copies these to their bank, so a typo is checked here, before
+	// saving, with the same rules the server applies.
+	const submit = () => {
+		const parsed = externalPaymentConfigUpdateInputSchema.safeParse({
+			enabled,
+			settings,
+		});
+		if (!parsed.success) {
+			setBankErrors(readBankFieldErrors(parsed.error.issues));
+			toast.error("Revisá los datos bancarios antes de guardar.");
+			return;
+		}
+		setBankErrors({});
+		onSubmit({ enabled, settings });
+	};
 
 	const setSetting = <K extends keyof ExternalPaymentSettings>(
 		key: K,
@@ -791,20 +771,6 @@ function ExternalConfigEditor({
 							</FieldDescription>
 						</FieldContent>
 						<Switch checked={enabled} onCheckedChange={setEnabled} />
-					</Field>
-					<Field>
-						<FieldLabel htmlFor="external-expiration">
-							Vencimiento en horas
-						</FieldLabel>
-						<Input
-							id="external-expiration"
-							min={1}
-							onChange={(event) =>
-								setSetting("expiresInHours", Number(event.target.value))
-							}
-							type="number"
-							value={settings.expiresInHours}
-						/>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="external-transfer-discount">
@@ -848,37 +814,47 @@ function ExternalConfigEditor({
 							value={settings.bankName}
 						/>
 					</Field>
-					<Field>
+					<Field data-invalid={Boolean(bankErrors.cbu)}>
 						<FieldLabel htmlFor="external-cbu">CBU</FieldLabel>
 						<Input
+							aria-invalid={Boolean(bankErrors.cbu)}
 							id="external-cbu"
-							onChange={(event) => setSetting("cbu", event.target.value)}
+							inputMode="numeric"
+							onChange={(event) => setSetting("cbu", event.target.value.trim())}
 							value={settings.cbu}
 						/>
+						<FieldError>{bankErrors.cbu}</FieldError>
 					</Field>
-					<Field>
+					<Field data-invalid={Boolean(bankErrors.alias)}>
 						<FieldLabel htmlFor="external-alias">Alias</FieldLabel>
 						<Input
+							aria-invalid={Boolean(bankErrors.alias)}
 							id="external-alias"
 							onChange={(event) =>
-								setSetting("alias", event.target.value || null)
+								setSetting("alias", event.target.value.trim() || null)
 							}
 							value={settings.alias ?? ""}
 						/>
+						<FieldError>{bankErrors.alias}</FieldError>
 					</Field>
-					<Field>
+					<Field data-invalid={Boolean(bankErrors.taxId)}>
 						<FieldLabel htmlFor="external-tax-id">CUIT</FieldLabel>
 						<Input
+							aria-invalid={Boolean(bankErrors.taxId)}
 							id="external-tax-id"
 							onChange={(event) =>
-								setSetting("taxId", event.target.value || null)
+								setSetting("taxId", event.target.value.trim() || null)
 							}
+							placeholder="20-12345678-9"
 							value={settings.taxId ?? ""}
 						/>
+						<FieldError>{bankErrors.taxId}</FieldError>
 					</Field>
 				</FieldGroup>
 				<Field>
-					<FieldLabel htmlFor="external-instructions">Instrucciones</FieldLabel>
+					<FieldLabel htmlFor="external-instructions">
+						Nota adicional (opcional)
+					</FieldLabel>
 					<Textarea
 						id="external-instructions"
 						onChange={(event) =>
@@ -887,15 +863,12 @@ function ExternalConfigEditor({
 						value={settings.instructions ?? ""}
 					/>
 					<FieldDescription>
-						Texto libre que acompaña los datos de transferencia.
+						Aparece debajo de los datos para transferir. La referencia del
+						pedido y la fecha del cierre ya se muestran solas.
 					</FieldDescription>
 				</Field>
 				<div className="flex justify-end">
-					<Button
-						disabled={isSaving}
-						onClick={() => onSubmit({ enabled, settings })}
-						type="button"
-					>
+					<Button disabled={isSaving} onClick={submit} type="button">
 						Guardar configuración
 					</Button>
 				</div>
@@ -914,6 +887,7 @@ export function PaymentsAdminClient() {
 	const [providerFilter, setProviderFilter] = useState<ProviderFilter>("all");
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const utils = api.useUtils();
+	const paymentCommands = usePaymentCommands();
 
 	const listInput = useMemo(
 		() => ({
@@ -964,6 +938,7 @@ export function PaymentsAdminClient() {
 			utils.admin.payment.listAttempts.invalidate(),
 			utils.admin.payment.listEvents.invalidate(),
 			utils.admin.payment.getAttemptStats.invalidate(),
+			utils.admin.payment.getDeclaredTransfersSummary.invalidate(),
 			utils.admin.payment.getAttemptById.invalidate(),
 			utils.admin.payment.getEventById.invalidate(),
 			utils.admin.payment.getProviderConfig.invalidate(),
@@ -993,20 +968,6 @@ export function PaymentsAdminClient() {
 			await invalidatePayments();
 		},
 	});
-	const settleMutation = api.admin.payment.settleExternalAttempt.useMutation({
-		onError: (error) => toast.error(error.message),
-		onSuccess: async () => {
-			toast.success("Pago externo marcado como cobrado");
-			await invalidatePayments();
-		},
-	});
-	const rejectMutation = api.admin.payment.rejectExternalAttempt.useMutation({
-		onError: (error) => toast.error(error.message),
-		onSuccess: async () => {
-			toast.success("Pago externo rechazado");
-			await invalidatePayments();
-		},
-	});
 	const updateConfigMutation =
 		api.admin.payment.updateProviderConfig.useMutation({
 			onError: (error) => toast.error(error.message),
@@ -1024,13 +985,29 @@ export function PaymentsAdminClient() {
 			},
 		});
 
+	const declaredCount =
+		api.admin.payment.getDeclaredTransfersSummary.useQuery(undefined, {
+			staleTime: 60_000,
+		}).data?.count ?? 0;
+
+	const attemptDetail = (
+		<AttemptDetail
+			attempt={attemptDetailQuery.data ?? null}
+			isReconciling={reconcileMutation.isPending}
+			onReconcile={(id) => reconcileMutation.mutate({ id })}
+			onVerify={paymentCommands.settle}
+		/>
+	);
+
 	const attemptColumns: CrudColumn<PaymentAttemptListItem>[] = [
 		{
 			key: "order",
 			header: "Pedido",
 			cell: (item) => (
 				<div className="flex flex-col gap-1">
-					<span className="font-medium">{item.userOrder.code}</span>
+					<span className="font-medium">
+						{formatAdminOrderLabel(item.userOrder)}
+					</span>
 					<span className="text-muted-foreground text-xs">
 						{item.userOrder.user.email}
 					</span>
@@ -1191,7 +1168,7 @@ export function PaymentsAdminClient() {
 								className="pl-8"
 								id="payment-search"
 								onChange={(event) => setSearch(event.target.value)}
-								placeholder="Pedido, email, preferencia, pago o request id"
+								placeholder="Pedido (#226), comprobante, email, preferencia o pago"
 								value={search}
 							/>
 						</div>
@@ -1215,13 +1192,23 @@ export function PaymentsAdminClient() {
 				</div>
 				<CrudSortToggle onChange={setSortDirection} value={sortDirection} />
 			</div>
-			<Tabs defaultValue="attempts">
+			<Tabs defaultValue="declared">
 				<TabsList>
+					<TabsTrigger value="declared">
+						Transferencias por verificar
+						{declaredCount ? ` (${declaredCount})` : ""}
+					</TabsTrigger>
 					<TabsTrigger value="attempts">Intentos</TabsTrigger>
 					<TabsTrigger value="events">Eventos</TabsTrigger>
 					<TabsTrigger value="config">Config</TabsTrigger>
 					<TabsTrigger value="external-config">Pago externo</TabsTrigger>
 				</TabsList>
+				<TabsContent className="flex flex-col gap-4" value="declared">
+					<DeclaredTransfersTable
+						onVerify={paymentCommands.settle}
+						search={listInput.search}
+					/>
+				</TabsContent>
 				<TabsContent className="flex flex-col gap-4" value="attempts">
 					{attemptsQuery.isLoading ? <CrudLoadingState /> : null}
 					{attemptsQuery.isError ? (
@@ -1241,15 +1228,7 @@ export function PaymentsAdminClient() {
 							onRowClick={(item) => setSelectedAttemptId(item.id)}
 						/>
 					) : null}
-					<AttemptDetail
-						attempt={attemptDetailQuery.data ?? null}
-						isReconciling={reconcileMutation.isPending}
-						isRejecting={rejectMutation.isPending}
-						isSettling={settleMutation.isPending}
-						onReconcile={(id) => reconcileMutation.mutate({ id })}
-						onReject={(input) => rejectMutation.mutate(input)}
-						onSettle={(input) => settleMutation.mutate(input)}
-					/>
+					{attemptDetail}
 				</TabsContent>
 				<TabsContent className="flex flex-col gap-4" value="events">
 					{eventsQuery.isLoading ? <CrudLoadingState /> : null}
@@ -1305,6 +1284,7 @@ export function PaymentsAdminClient() {
 					)}
 				</TabsContent>
 			</Tabs>
+			{paymentCommands.dialogs}
 		</CrudPageShell>
 	);
 }

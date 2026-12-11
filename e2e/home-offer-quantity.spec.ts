@@ -22,7 +22,8 @@ test("a home offer card adds its minimum and edits it from the card", async ({
 		"The current fixture has no active home offers.",
 	);
 	await expect(add).toBeEnabled();
-	await expect(add).toHaveText("Agregar");
+	// A round cart button, without a visible word.
+	await expect(add).toHaveText("");
 	const name = ((await add.getAttribute("aria-label")) ?? "")
 		.replace(/^Agregar /, "")
 		.replace(/ al carrito$/, "");
@@ -32,11 +33,7 @@ test("a home offer card adds its minimum and edits it from the card", async ({
 	await expect(card.getByRole("textbox")).toHaveCount(0);
 
 	await add.click();
-	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
-	await page
-		.getByRole("button", { name: "Cerrar", exact: true })
-		.last()
-		.click();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 
 	const quantity = card.getByRole("textbox", { name: /^Cantidad \(.+\)$/ });
 	const minimum = await quantity.inputValue();

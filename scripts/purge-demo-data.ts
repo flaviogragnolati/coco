@@ -130,6 +130,11 @@ const transactional: Record<
 		count: (tx) => tx.userTransaction.count(),
 		purge: (tx) => tx.userTransaction.deleteMany(),
 	},
+	Favorite: {
+		label: "Favoritos",
+		count: (tx) => tx.favorite.count(),
+		purge: (tx) => tx.favorite.deleteMany(),
+	},
 	CustomerEmailDelivery: {
 		label: "Correos de pedidos",
 		count: (tx) => tx.customerEmailDelivery.count(),
@@ -193,6 +198,18 @@ const kept: Record<
 	WeeklyClosingSettings: {
 		label: "Cierre semanal",
 		count: (tx) => tx.weeklyClosingSettings.count(),
+	},
+	LegalDocument: {
+		label: "Documentos legales",
+		count: (tx) => tx.legalDocument.count(),
+	},
+	TrialStageSettings: {
+		label: "Etapa de prueba",
+		count: (tx) => tx.trialStageSettings.count(),
+	},
+	WaitlistEntry: {
+		label: "Anotados de la primera etapa",
+		count: (tx) => tx.waitlistEntry.count(),
 	},
 	AuditLog: { label: "Auditoría", count: (tx) => tx.auditLog.count() },
 	DomainEventOutbox: {

@@ -1,10 +1,12 @@
 import type { Prisma } from "~/prisma/client";
 import {
 	operationDetailSchema,
+	operationListItemSchema,
 	operationListOutputSchema,
 	operationReviewOutputSchema,
 	operationReviewStateSchema,
 	operationStatsSchema,
+	operationWindowSuggestionSchema,
 } from "~/schemas/admin/operation.schemas";
 import type { db } from "~/server/db";
 import { DomainEventDispatcher } from "~/server/events/domain-event-dispatcher";
@@ -25,6 +27,8 @@ import {
 	emptyOmissions,
 	pruneOmissions,
 } from "~/server/services/operations/operation-review";
+import { suggestOperationWindow } from "~/server/services/operations/operation-window";
+import { getWeeklyClosingSchedule } from "~/server/services/weekly-closing/weekly-closing.service";
 import type { AppliedEffects } from "~/shared/common/admin-crud/applied-effects.types";
 import type {
 	OperationCancelInput,
@@ -35,6 +39,7 @@ import type {
 	OperationDraftUpdateInput,
 	OperationExecuteInput,
 	OperationListInput,
+	OperationListItem,
 	OperationOmissions,
 	OperationRerunInput,
 	OperationReviewOutput,
@@ -61,6 +66,7 @@ import {
 	findStaleOpenRollOverThreshold,
 	getOperationStats,
 	listOperationCandidates,
+	listOperationSummariesWhere,
 	markOperationCancelled,
 	markOperationFailed,
 	type OperationCommandRecord,
@@ -161,6 +167,23 @@ export async function list(input: OperationListInput, database: AdminDb) {
 	);
 }
 
+/**
+ * The list items of every operation matching `where`, built by the same summary
+ * the list uses so the operation board can never disagree with it.
+ */
+export async function listItemsWhere(
+	where: Prisma.OperationWhereInput,
+	database: AdminDb,
+	take: number,
+	options: OperationDiagnosticsOptions,
+): Promise<OperationListItem[]> {
+	const records = await listOperationSummariesWhere(database, where, take);
+
+	return operationListItemSchema
+		.array()
+		.parse(records.map((record) => summarize(record, options)));
+}
+
 export async function getById(id: number, database: AdminDb) {
 	const record = await findOperationById(database, id);
 	if (!record) throwNotFound("Operacion");
@@ -169,6 +192,15 @@ export async function getById(id: number, database: AdminDb) {
 		staleOpenRollOverBefore: await findStaleOpenRollOverThreshold(database),
 		staleDraftBefore: staleDraftThreshold(),
 	});
+}
+
+export async function suggestWindow(database: AdminDb) {
+	return operationWindowSuggestionSchema.parse(
+		await suggestOperationWindow(database, {
+			now: new Date(),
+			schedule: await getWeeklyClosingSchedule(),
+		}),
+	);
 }
 
 export async function getStats(database: AdminDb): Promise<OperationStats> {

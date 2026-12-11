@@ -103,18 +103,27 @@ export async function listCatalogCategories(database: CatalogDb, now: Date) {
 	});
 }
 
+/** A catalog card's fields, with only the terms current at `now`. */
+export function catalogProductListSelectAt(now: Date) {
+	return {
+		...catalogProductListSelect,
+		productClientTerms: {
+			where: currentTermsWhere(now),
+			select: catalogClientTermsSelect,
+			orderBy: [
+				{ fromDate: "desc" },
+				{ updatedAt: "desc" },
+				{ id: "desc" },
+			] satisfies Prisma.ProductClientTermsOrderByWithRelationInput[],
+			take: 1,
+		},
+	} satisfies Prisma.ProductSelect;
+}
+
 export async function listCatalogProducts(database: CatalogDb, now: Date) {
 	return database.product.findMany({
 		where: catalogProductWhere(now),
-		select: {
-			...catalogProductListSelect,
-			productClientTerms: {
-				where: currentTermsWhere(now),
-				select: catalogClientTermsSelect,
-				orderBy: [{ fromDate: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
-				take: 1,
-			},
-		},
+		select: catalogProductListSelectAt(now),
 		orderBy: [{ name: "asc" }, { id: "asc" }],
 	});
 }

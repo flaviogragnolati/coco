@@ -28,6 +28,7 @@ import {
 import { weeklyClosingScheduleSchema } from "~/schemas/weekly-closing.schemas";
 import { getNextClosing, pad2 } from "~/shared/common/date.helpers";
 import {
+	DEFAULT_WEEKLY_CLOSING,
 	formatClosingDate,
 	WEEKDAYS_FROM_MONDAY,
 	weekdayName,
@@ -77,12 +78,12 @@ export function WeeklyClosingClient() {
 	const utils = api.useUtils();
 	const settingsQuery = api.admin.weeklyClosing.getSettings.useQuery();
 
-	const [form, setForm] = useState<FormState>({
-		weekday: "3",
-		time: "12:00",
-		deliveryDaysMin: "7",
-		deliveryDaysMax: "10",
-	});
+	const [form, setForm] = useState<FormState>(() => ({
+		weekday: String(DEFAULT_WEEKLY_CLOSING.closingWeekday),
+		time: `${pad2(DEFAULT_WEEKLY_CLOSING.closingHour)}:${pad2(DEFAULT_WEEKLY_CLOSING.closingMinute)}`,
+		deliveryDaysMin: String(DEFAULT_WEEKLY_CLOSING.deliveryDaysMin),
+		deliveryDaysMax: String(DEFAULT_WEEKLY_CLOSING.deliveryDaysMax),
+	}));
 	const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
 
 	// A window-focus refetch hands back a new object for the same row; reseeding

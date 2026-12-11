@@ -1,4 +1,16 @@
-import { ArrowLeftRight, Truck } from "lucide-react";
+import {
+	ArrowDownToLineIcon,
+	ArrowLeftRight,
+	ArrowRightFromLineIcon,
+	CircleXIcon,
+	ClockIcon,
+	HouseIcon,
+	PlusIcon,
+	RefreshCwIcon,
+	Truck,
+	Undo2Icon,
+} from "lucide-react";
+import type { CommandPresentation } from "~/features/admin/crud/_lib/command-presentation";
 
 import type {
 	DeliveryMode,
@@ -102,4 +114,18 @@ export const shipmentActionLabelMap: Record<ShipmentCommandKey, string> = {
 	markFailed: "Marcar fallido",
 	retry: "Reintentar",
 	recover: "Recuperar",
+};
+
+export const shipmentActionPresentation: Record<
+	ShipmentCommandKey,
+	CommandPresentation
+> = {
+	dispatch: { icon: ArrowRightFromLineIcon, family: "advance" },
+	receive: { icon: ArrowDownToLineIcon, family: "advance" },
+	deliver: { icon: HouseIcon, family: "advance" },
+	addPackages: { icon: PlusIcon, family: "neutral" },
+	markDelayed: { icon: ClockIcon, family: "exception" },
+	markFailed: { icon: CircleXIcon, family: "exception" },
+	retry: { icon: RefreshCwIcon, family: "remedy" },
+	recover: { icon: Undo2Icon, family: "remedy" },
 };

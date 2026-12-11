@@ -185,6 +185,27 @@ vi.mock("../payments/mercadopago/mercadopago-preference.service", () => ({
 	createMercadoPagoPreference: vi.fn(),
 }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutCart: vi.fn() }));
+vi.mock("../waitlist/waitlist.service", () => ({
+	assertCanConfirmOrders: vi.fn(async () => undefined),
+}));
+const activeTerms = vi.hoisted(() => ({
+	current: {
+		id: 7,
+		kind: "terms" as const,
+		version: 2,
+		publishedAt: new Date("2026-12-11T15:00:00.000Z"),
+		text: "Cierran los miércoles a las 12.",
+	} as {
+		id: number;
+		kind: "terms";
+		version: number;
+		publishedAt: Date;
+		text: string;
+	} | null,
+}));
+vi.mock("../legal/legal-document.service", () => ({
+	getActiveLegalDocument: vi.fn(async () => activeTerms.current),
+}));
 
 let checkoutService: typeof import("./checkout.service");
 
@@ -196,6 +217,7 @@ test("re-confirming with a pickup point refreshes the live order before answerin
 	const result = await checkoutService.confirmAndPay("user-1", {
 		idempotencyKey: "00000000-0000-4000-8000-000000000001",
 		acceptedTerms: true,
+		termsDocumentId: 7,
 		paymentMethodId: 2,
 		delivery: { mode: "pickupPoint", pickupPointId: 3 },
 		expectedAmount: "500.00",

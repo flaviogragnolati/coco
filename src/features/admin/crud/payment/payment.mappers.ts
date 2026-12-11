@@ -37,13 +37,24 @@ export function resolvePaymentStatus(status: string): StatusConfig {
 type AttemptRefsInput = {
 	providerPaymentId: string | null;
 	providerPreferenceId: string | null;
+	/** The receipt number a customer reported for a transfer. */
+	declaredReceiptReference?: string | null;
 };
 
-type AttemptRef = { label: "Pago" | "Preferencia"; value: string };
+type AttemptRef = {
+	label: "Comprobante" | "Pago" | "Preferencia";
+	value: string;
+};
 
-/** One labelled line per known provider id, payment first; empty when none. */
+/**
+ * One labelled line per known reference, the transfer receipt first, then the
+ * Mercado Pago payment and preference; empty when none.
+ */
 export function formatAttemptRefs(input: AttemptRefsInput): AttemptRef[] {
 	const refs: AttemptRef[] = [];
+	if (input.declaredReceiptReference) {
+		refs.push({ label: "Comprobante", value: input.declaredReceiptReference });
+	}
 	if (input.providerPaymentId) {
 		refs.push({ label: "Pago", value: input.providerPaymentId });
 	}
@@ -51,6 +62,20 @@ export function formatAttemptRefs(input: AttemptRefsInput): AttemptRef[] {
 		refs.push({ label: "Preferencia", value: input.providerPreferenceId });
 	}
 	return refs;
+}
+
+/**
+ * Whether a transfer was reported before the weekly closing that last passed:
+ * the operation for that closing is waiting on it ("Antes del cierre").
+ */
+export function reportedBeforeClosing(
+	declaredReceiptAt: Date | null,
+	lastClosing: Date,
+) {
+	return (
+		declaredReceiptAt !== null &&
+		declaredReceiptAt.getTime() <= lastClosing.getTime()
+	);
 }
 
 /**

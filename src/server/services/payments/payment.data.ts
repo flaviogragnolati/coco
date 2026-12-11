@@ -4,6 +4,7 @@ import type { Prisma } from "~/prisma/client";
 import type { db as prismaDb } from "~/server/db";
 import { toPrismaInputJson } from "~/server/services/admin/_base/prisma-json";
 import type { PaymentListInput } from "~/shared/common/admin-crud/payment.types";
+import { parseOrderNumber } from "~/shared/common/order-number";
 
 export type PaymentDbClient = typeof prismaDb | Prisma.TransactionClient;
 
@@ -23,6 +24,7 @@ const userBriefSelect = {
 const userOrderBriefSelect = {
 	id: true,
 	code: true,
+	cart: { select: { id: true, code: true } },
 	status: true,
 	user: {
 		select: userBriefSelect,
@@ -46,6 +48,8 @@ export const paymentAttemptListSelect = {
 	checkoutUrl: true,
 	sandboxCheckoutUrl: true,
 	expiresAt: true,
+	declaredReceiptReference: true,
+	declaredReceiptAt: true,
 	completedAt: true,
 	cancelledAt: true,
 	createdAt: true,
@@ -145,17 +149,38 @@ export type PaymentEventDetailRecord = Prisma.PaymentProviderEventGetPayload<{
 	select: typeof paymentEventDetailSelect;
 }>;
 
+/**
+ * A transfer an admin still has to check against the bank: pending, external,
+ * with the receipt the customer reported (ADR 0010).
+ */
+export const declaredTransferWhere = {
+	provider: "external",
+	status: "pending",
+	declaredReceiptReference: { not: null },
+} satisfies Prisma.UserTransactionWhereInput;
+
 function buildSearchWhere(
 	input: PaymentListInput,
 ): Prisma.UserTransactionWhereInput {
 	const terms = input.search?.trim();
+	const orderId = terms ? parseOrderNumber(terms) : null;
 
 	return {
-		provider: input.provider,
-		status: input.status,
+		...(input.declaredOnly ? declaredTransferWhere : {}),
+		provider: input.declaredOnly
+			? declaredTransferWhere.provider
+			: input.provider,
+		status: input.declaredOnly ? declaredTransferWhere.status : input.status,
 		...(terms
 			? {
 					OR: [
+						...(orderId === null ? [] : [{ userOrderId: orderId }]),
+						{
+							declaredReceiptReference: {
+								contains: terms,
+								mode: "insensitive",
+							},
+						},
 						{ providerPreferenceId: { contains: terms, mode: "insensitive" } },
 						{ providerPaymentId: { contains: terms, mode: "insensitive" } },
 						{ providerStatus: { contains: terms, mode: "insensitive" } },
@@ -200,9 +225,29 @@ export async function listPaymentAttempts(
 	return db.userTransaction.findMany({
 		where: buildSearchWhere(input),
 		select: paymentAttemptListSelect,
-		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+		orderBy: input.declaredOnly
+			? [{ declaredReceiptAt: "asc" }, { id: "asc" }]
+			: [{ createdAt: "desc" }, { id: "desc" }],
 		take: 100,
 	});
+}
+
+/** External attempts whose customer has not reported the transfer yet, oldest first. */
+export async function listAwaitingTransfers(db: PaymentDbClient, take: number) {
+	return db.userTransaction.findMany({
+		where: {
+			provider: "external",
+			status: "pending",
+			declaredReceiptReference: null,
+		},
+		select: paymentAttemptListSelect,
+		orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+		take,
+	});
+}
+
+export async function countDeclaredTransfers(db: PaymentDbClient) {
+	return db.userTransaction.count({ where: declaredTransferWhere });
 }
 
 export async function findPaymentAttemptById(db: PaymentDbClient, id: number) {
@@ -222,6 +267,8 @@ export async function findPaymentAttemptWithCartById(
 			id: true,
 			provider: true,
 			status: true,
+			amount: true,
+			currency: true,
 			userOrderId: true,
 			userOrder: {
 				select: {

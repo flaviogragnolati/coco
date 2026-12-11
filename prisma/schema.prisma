@@ -41,6 +41,12 @@ model User {
 
   contactedSupplierApplications SupplierApplication[]
 
+  favorites Favorite[]
+
+  legalDocuments LegalDocument[]
+
+  enabledWaitlistEntries WaitlistEntry[]
+
   @@unique([email])
   @@map("user")
 }
@@ -237,6 +243,7 @@ model Product {
   homeOfferSpotlightOf    HomeOfferSettings[]
   comboItems              ComboItem[]
   homeFeaturedItems       HomeFeaturedItem[]
+  favorites               Favorite[]
 
   @@index([brandId])
   @@index([categoryId])
@@ -283,6 +290,22 @@ model HomeOfferSettings {
   @@map("home_offer_settings")
 }
 
+// A product a customer saved for the purchase they repeat each week. Kept while
+// the product has no current terms: the favorites page shows it as unavailable.
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  productId Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("favorite")
+}
+
 // Weekly closing shown to customers. Informative only: nothing in ordering or
 // operations reads it. Singleton by convention (id = 1), like HomeOfferSettings;
 // readers fall back to the code defaults while the row does not exist.
@@ -297,6 +320,17 @@ model WeeklyClosingSettings {
   updatedAt       DateTime @default(now()) @updatedAt
 
   @@map("weekly_closing_settings")
+}
+
+/// The trial stage switch (singleton, `id = 1`, like `WeeklyClosingSettings`).
+/// While `enabled`, only admins and enabled waitlist emails confirm orders.
+model TrialStageSettings {
+  id        Int      @id @default(1)
+  enabled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("trial_stage_settings")
 }
 
 enum HomeOffersCriterion {
@@ -703,6 +737,8 @@ model UserOrder {
   shippingAddressSnapshot Json?           @db.JsonB
   termsSnapshot           Json?           @db.JsonB
   acceptedTermsAt         DateTime?
+  // The legal version accepted (ADR 0009). Null on orders confirmed before it existed.
+  termsDocumentId         Int?
   // The customer's delivery preference (ADR 0011). Null on orders paid before it existed.
   deliveryPreference      DeliveryMode?
   pickupPointId           Int?
@@ -711,18 +747,50 @@ model UserOrder {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
-  cart         Cart              @relation(fields: [cartId], references: [id], onDelete: Restrict)
-  pickupPoint  PickupPoint?      @relation(fields: [pickupPointId], references: [id], onDelete: Restrict)
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  cart            Cart                    @relation(fields: [cartId], references: [id], onDelete: Restrict)
+  pickupPoint     PickupPoint?            @relation(fields: [pickupPointId], references: [id], onDelete: Restrict)
+  termsDocument   LegalDocument?          @relation(fields: [termsDocumentId], references: [id], onDelete: Restrict)
   emailDeliveries CustomerEmailDelivery[]
-  items        UserOrderItem[]
-  transactions UserTransaction[]
+  items           UserOrderItem[]
+  transactions    UserTransaction[]
 
   @@index([userId])
   @@index([cartId])
   @@index([userId, status])
   @@index([pickupPointId])
+  @@index([termsDocumentId])
   @@map("user_order")
+}
+
+enum LegalDocumentKind {
+  terms
+  privacy
+  returns
+}
+
+// A version of a legal text (ADR 0009). A draft is inactive without
+// `publishedAt`; publishing deactivates the kind's active version and stamps
+// this one. At most one active version per kind, enforced by a partial unique
+// index in the migration (Prisma cannot declare it). The body is Markdown with
+// placeholders resolved from the settings each time it is shown.
+model LegalDocument {
+  id          Int               @id @default(autoincrement())
+  kind        LegalDocumentKind
+  version     Int
+  body        String            @db.Text
+  active      Boolean           @default(false)
+  publishedAt DateTime?
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @default(now()) @updatedAt
+
+  createdBy User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  orders    UserOrder[]
+
+  @@unique([kind, version])
+  @@index([createdById])
+  @@map("legal_document")
 }
 
 // High-level commercial state for the user order. Detailed operational progress belongs on cart items and tracking events.
@@ -1506,4 +1574,25 @@ model SupplierApplication {
   @@index([contactedAt])
   @@index([ipHash, createdAt])
   @@map("supplier_application")
+}
+
+/// Someone who signed up for the trial stage. Enabling is by email: whoever
+/// signs in with Google under that address can confirm orders.
+model WaitlistEntry {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.Text
+  email       String    @unique @db.Text // stored lowercased
+  whatsapp    String?   @db.Text // free text, as typed
+  enabledAt   DateTime? // null means not enabled to buy yet
+  enabledById String?
+  ipHash      String?   @db.Text // keyed hash of the sender IP, never the IP itself
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  enabledBy User? @relation(fields: [enabledById], references: [id], onDelete: SetNull)
+
+  @@index([enabledAt])
+  @@index([ipHash, createdAt])
+  @@index([enabledById])
+  @@map("waitlist_entry")
 }

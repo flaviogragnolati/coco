@@ -4,22 +4,40 @@ import {
 	DateTooltip,
 	IdTooltip,
 } from "~/features/admin/crud/_components/crud-cell-tooltips";
+import { NextStepButton } from "~/features/admin/crud/_components/crud-next-step";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
 import { OperationalDiagnosticBadge } from "~/features/admin/crud/_components/operational-diagnostic-badge";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import type { CrudColumn } from "~/shared/common/admin-crud/crud.types";
-import type { SupplierOrderListItem } from "~/shared/common/admin-crud/supplier-order.types";
+import type {
+	SupplierOrderCommandKey,
+	SupplierOrderListItem,
+} from "~/shared/common/admin-crud/supplier-order.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
-import { supplierOrderStatusConfig } from "./supplier-order.mappers";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
+import {
+	supplierOrderActionLabelMap,
+	supplierOrderActionPresentation,
+	supplierOrderStatusConfig,
+} from "./supplier-order.mappers";
 
-const supplierOrderColumns: CrudColumn<SupplierOrderListItem>[] = [
+const supplierOrderColumns = (
+	onOpen: (order: SupplierOrderListItem) => void,
+): CrudColumn<SupplierOrderListItem>[] => [
 	{
 		key: "order",
 		header: "Orden",
 		className: "min-w-44",
 		cell: (order) => (
 			<div className="flex flex-col gap-1">
-				<span className="font-medium">{order.code}</span>
+				<EntityRef
+					code={order.code}
+					entity="supplierOrder"
+					id={order.id}
+					onOpen={() => onOpen(order)}
+				/>
 				<IdTooltip id={order.id} label="Orden de proveedor" />
 				{order.externalReference ? (
 					<span className="text-muted-foreground text-xs">
@@ -40,12 +58,17 @@ const supplierOrderColumns: CrudColumn<SupplierOrderListItem>[] = [
 		header: "Operación",
 		className: "min-w-44",
 		cell: (order) => (
-			<div className="flex flex-col gap-1">
+			<div className="flex flex-col items-start gap-1">
 				{order.operations.length === 0 ? (
 					<span className="text-muted-foreground text-xs">Sin operación</span>
 				) : (
 					order.operations.map((operation) => (
-						<span key={operation.id}>{operation.code}</span>
+						<EntityRef
+							code={operation.code}
+							entity="operation"
+							id={operation.id}
+							key={operation.id}
+						/>
 					))
 				)}
 			</div>
@@ -117,16 +140,47 @@ const supplierOrderColumns: CrudColumn<SupplierOrderListItem>[] = [
 	},
 ];
 
+type OnNextStep = (
+	order: SupplierOrderListItem,
+	key: SupplierOrderCommandKey,
+) => void;
+
+function nextStepColumn(
+	onNextStep: OnNextStep,
+): CrudColumn<SupplierOrderListItem> {
+	return {
+		key: "nextStep",
+		header: "Siguiente paso",
+		cell: (order) => {
+			const { nextStep } = presentSplit(
+				splitRecordActions("supplierOrder", order),
+				supplierOrderActionLabelMap,
+				supplierOrderActionPresentation,
+			);
+
+			return nextStep ? (
+				<NextStepButton
+					action={nextStep}
+					onRun={() => onNextStep(order, nextStep.key)}
+					size="sm"
+				/>
+			) : null;
+		},
+	};
+}
+
 export function SupplierOrderTable({
 	supplierOrders,
 	onSelect,
+	onNextStep,
 }: {
 	supplierOrders: SupplierOrderListItem[];
 	onSelect: (order: SupplierOrderListItem) => void;
+	onNextStep: OnNextStep;
 }) {
 	return (
 		<CrudTable
-			columns={supplierOrderColumns}
+			columns={[...supplierOrderColumns(onSelect), nextStepColumn(onNextStep)]}
 			getRowAriaLabel={(order) => `Ver orden de proveedor ${order.code}`}
 			getRowKey={(order) => order.id}
 			items={supplierOrders}

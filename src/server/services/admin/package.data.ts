@@ -393,6 +393,20 @@ export async function listPackageCandidates(
 	});
 }
 
+/** Every package matching `where`, oldest first. */
+export async function listPackageSummariesWhere(
+	db: AdminDbClient,
+	where: Prisma.PackageWhereInput,
+	take: number,
+) {
+	return db.package.findMany({
+		where,
+		select: packageSummarySelect,
+		orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+		take,
+	});
+}
+
 export async function countPackageCandidates(
 	db: AdminDbClient,
 	input: PackageListInput,

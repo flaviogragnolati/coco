@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Button } from "~/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { CrudAvailableAction } from "~/features/admin/crud/_components/crud-available-action";
 import {
 	DetailDatesField,
 	DetailDiagnosticList,
@@ -16,30 +15,79 @@ import {
 	DetailSection,
 } from "~/features/admin/crud/_components/crud-detail";
 import { CrudDetailDialogShell } from "~/features/admin/crud/_components/crud-detail-dialog-shell";
+import {
+	type OpenRecord,
+	RecordNextStep,
+	RecordOtherActions,
+	RecordProgress,
+	RecordRelated,
+	type RelatedGroup,
+	type RelatedRef,
+} from "~/features/admin/crud/_components/crud-record-detail";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import type {
 	PackageCommandKey,
 	PackageDetail,
 } from "~/shared/common/admin-crud/package.types";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
 import {
 	packageActionLabelMap,
+	packageActionPresentation,
 	packageLegConfig,
 	packageLotItemStatusConfig,
 	packageStatusConfig,
 } from "./package.mappers";
+import { packageProgress } from "./package.progress";
 
-/** Only the commands that take quantity away read as destructive. */
-const destructiveActions: ReadonlySet<PackageCommandKey> = new Set([
-	"markDelayed",
-	"markFailed",
-	"writeOff",
-]);
+function uniqueRefs(refs: RelatedRef[]): RelatedRef[] {
+	return [...new Map(refs.map((ref) => [ref.id, ref])).values()];
+}
+
+function relatedGroups(pkg: PackageDetail): RelatedGroup[] {
+	return [
+		{
+			label: "Envío",
+			refs: pkg.shipment
+				? [
+						{
+							entity: "shipment",
+							code: pkg.shipment.internalCode,
+							id: pkg.shipment.id,
+						},
+					]
+				: [],
+		},
+		{
+			label: "Lotes",
+			refs: uniqueRefs(
+				pkg.packageLines.map((line) => ({
+					entity: "lot",
+					code: line.lotItem.lot.code,
+					id: line.lotItem.lot.id,
+				})),
+			),
+		},
+		{
+			label: "Carritos",
+			refs: uniqueRefs(
+				pkg.packageLines.flatMap((line) =>
+					line.packageAllocations.map((allocation) => ({
+						entity: "cart",
+						code: allocation.demandAllocation.cartItem.cart.code,
+						id: allocation.demandAllocation.cartItem.cart.id,
+					})),
+				),
+			),
+		},
+	];
+}
 
 function Resumen({ pkg }: { pkg: PackageDetail }) {
 	return (
 		<div className="flex flex-col gap-3">
 			<DetailMetrics
-				columns={5}
+				columns={2}
 				items={[
 					{ label: "Líneas", value: pkg.packageLineQuantity },
 					{ label: "Asignado", value: pkg.packagedAllocationQuantity },
@@ -54,7 +102,7 @@ function Resumen({ pkg }: { pkg: PackageDetail }) {
 			/>
 
 			<DetailSection title="Datos del paquete">
-				<DetailGrid columns={3}>
+				<DetailGrid columns={2}>
 					<DetailField label="Código de seguimiento">
 						{pkg.trackingCode ? (
 							<span className="font-mono">{pkg.trackingCode}</span>
@@ -116,7 +164,7 @@ function Lineas({ pkg }: { pkg: PackageDetail }) {
 						<ul className="mt-3 flex flex-col divide-y border-t text-xs">
 							{line.packageAllocations.map((allocation) => (
 								<li
-									className="grid items-center gap-x-3 gap-y-1 py-2 last:pb-0 md:grid-cols-[1fr_5rem_14rem]"
+									className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 last:pb-0"
 									key={allocation.id}
 								>
 									<Link
@@ -126,10 +174,10 @@ function Lineas({ pkg }: { pkg: PackageDetail }) {
 										{allocation.demandAllocation.cartItem.cart.code} /{" "}
 										{allocation.demandAllocation.cartItem.code}
 									</Link>
-									<span className="tabular-nums md:text-right">
+									<span className="text-right tabular-nums">
 										{allocation.quantity}
 									</span>
-									<span className="truncate text-muted-foreground">
+									<span className="col-span-2 truncate text-muted-foreground">
 										{allocation.demandAllocation.cartItem.cart.user.email}
 									</span>
 								</li>
@@ -144,7 +192,7 @@ function Lineas({ pkg }: { pkg: PackageDetail }) {
 
 function Actividad({ pkg }: { pkg: PackageDetail }) {
 	return (
-		<div className="grid gap-3 md:grid-cols-2">
+		<div className="flex flex-col gap-3">
 			<DetailSection title="Últimos eventos">
 				<DetailEventList events={pkg.trackingEvents} />
 			</DetailSection>
@@ -155,6 +203,66 @@ function Actividad({ pkg }: { pkg: PackageDetail }) {
 	);
 }
 
+function PackageRecord({
+	pkg,
+	onAction,
+	onOpenRecord,
+}: {
+	pkg: PackageDetail;
+	onAction: (action: PackageCommandKey) => void;
+	onOpenRecord?: OpenRecord;
+}) {
+	const { nextStep, others } = presentSplit(
+		splitRecordActions("package", pkg),
+		packageActionLabelMap,
+		packageActionPresentation,
+	);
+
+	return (
+		<>
+			<RecordProgress progress={packageProgress(pkg)} />
+			<RecordNextStep
+				nextStep={nextStep}
+				onRun={() => {
+					if (nextStep) onAction(nextStep.key);
+				}}
+			/>
+			<RecordOtherActions
+				actions={others}
+				onSelect={(key) => {
+					const entry = pkg.availableActions.find(
+						(candidate) => candidate.action === key,
+					);
+					if (entry) onAction(entry.action);
+				}}
+			>
+				<Button asChild size="sm" variant="outline">
+					<Link href={`/admin/tracking?packageId=${pkg.id}`}>Ver tracking</Link>
+				</Button>
+			</RecordOtherActions>
+			<RecordRelated groups={relatedGroups(pkg)} onOpenRecord={onOpenRecord} />
+			<Tabs className="w-full" defaultValue="resumen">
+				<TabsList className="flex-wrap" variant="line">
+					<TabsTrigger value="resumen">Resumen</TabsTrigger>
+					<TabsTrigger value="lineas">
+						Líneas ({pkg.packageLines.length})
+					</TabsTrigger>
+					<TabsTrigger value="actividad">Actividad</TabsTrigger>
+				</TabsList>
+				<TabsContent value="resumen">
+					<Resumen pkg={pkg} />
+				</TabsContent>
+				<TabsContent value="lineas">
+					<Lineas pkg={pkg} />
+				</TabsContent>
+				<TabsContent value="actividad">
+					<Actividad pkg={pkg} />
+				</TabsContent>
+			</Tabs>
+		</>
+	);
+}
+
 export function PackageDetailDialog({
 	open,
 	pkg,
@@ -162,6 +270,7 @@ export function PackageDetailDialog({
 	errorMessage,
 	onOpenChange,
 	onAction,
+	onOpenRecord,
 }: {
 	open: boolean;
 	pkg?: PackageDetail;
@@ -169,33 +278,13 @@ export function PackageDetailDialog({
 	errorMessage?: string;
 	onOpenChange: (open: boolean) => void;
 	onAction: (action: PackageCommandKey) => void;
+	onOpenRecord?: OpenRecord;
 }) {
 	return (
 		<CrudDetailDialogShell
 			description="Líneas, asignaciones, envío y diagnósticos del paquete."
+			entity="package"
 			errorMessage={errorMessage}
-			eyebrow="Paquete"
-			footer={
-				pkg ? (
-					<>
-						<Button asChild variant="outline">
-							<Link href={`/admin/tracking?packageId=${pkg.id}`}>
-								Ver tracking
-							</Link>
-						</Button>
-						{pkg.availableActions.map((entry) => (
-							<CrudAvailableAction
-								destructive={destructiveActions.has(entry.action)}
-								enabled={entry.enabled}
-								key={entry.action}
-								label={packageActionLabelMap[entry.action]}
-								onClick={() => onAction(entry.action)}
-								reason={entry.reason}
-							/>
-						))}
-					</>
-				) : null
-			}
 			isLoading={isLoading}
 			onOpenChange={onOpenChange}
 			open={open}
@@ -207,27 +296,15 @@ export function PackageDetailDialog({
 					</>
 				) : null
 			}
+			surface="sheet"
 			title={pkg ? pkg.name : "Detalle de paquete"}
 		>
 			{pkg ? (
-				<Tabs className="w-full" defaultValue="resumen">
-					<TabsList className="flex-wrap" variant="line">
-						<TabsTrigger value="resumen">Resumen</TabsTrigger>
-						<TabsTrigger value="lineas">
-							Líneas ({pkg.packageLines.length})
-						</TabsTrigger>
-						<TabsTrigger value="actividad">Actividad</TabsTrigger>
-					</TabsList>
-					<TabsContent value="resumen">
-						<Resumen pkg={pkg} />
-					</TabsContent>
-					<TabsContent value="lineas">
-						<Lineas pkg={pkg} />
-					</TabsContent>
-					<TabsContent value="actividad">
-						<Actividad pkg={pkg} />
-					</TabsContent>
-				</Tabs>
+				<PackageRecord
+					onAction={onAction}
+					onOpenRecord={onOpenRecord}
+					pkg={pkg}
+				/>
 			) : null}
 		</CrudDetailDialogShell>
 	);

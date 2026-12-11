@@ -280,14 +280,19 @@ export function useCartActions({
 		leaveCheckoutMutation.isPending ||
 		addComboMutation.isPending;
 
+	/**
+	 * Adds a product or sets its quantity. Only the first add of a product says
+	 * so, briefly: the header's cart count already follows every change.
+	 */
 	const setItem = useCallback(
 		(item: CartItem) => {
+			const isNew =
+				useCartStore.getState().items[String(item.productClientTermsId)] ===
+				undefined;
 			upsertItem(item);
+			if (isNew) toast.success("Agregado al carrito", { duration: 2000 });
 
-			if (!isAuthenticated || !userId) {
-				toast.success("Agregado al carrito");
-				return;
-			}
+			if (!isAuthenticated || !userId) return;
 
 			setItemMutation.mutate({
 				productClientTermsId: item.productClientTermsId,

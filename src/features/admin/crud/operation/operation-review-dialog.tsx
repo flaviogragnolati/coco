@@ -3,6 +3,7 @@
 import { AlertTriangleIcon, PlayIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Alert, AlertTitle } from "~/components/ui/alert";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -44,6 +45,7 @@ import type {
 } from "~/shared/common/admin-crud/operation.types";
 import { toDateTimeLocalValue } from "~/shared/common/date.helpers";
 import { api } from "~/trpc/react";
+import { LateTransfersNotice } from "./late-transfers-notice";
 
 type ParameterDraft = {
 	from: string;
@@ -236,6 +238,11 @@ export function OperationReviewDialog({
 	);
 
 	const data = reviewQuery.data;
+	const lateTransfers =
+		api.admin.operation.suggestWindow.useQuery(undefined, {
+			enabled: open,
+			staleTime: 60_000,
+		}).data?.lateDeclaredTransfers ?? 0;
 
 	// The server payload is the source of truth on open and after every write; the
 	// local copy exists only so a toggle renders before the round trip lands.
@@ -382,13 +389,14 @@ export function OperationReviewDialog({
 		return (
 			<div className="flex flex-col gap-4">
 				{conflict ? (
-					<div className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2">
-						<AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-						<p className="text-sm">
+					<Alert variant="warning">
+						<AlertTriangleIcon />
+						<AlertTitle className="font-normal">
 							{conflict} La lista de abajo ya es la demanda actual.
-						</p>
-					</div>
+						</AlertTitle>
+					</Alert>
 				) : null}
+				<LateTransfersNotice count={lateTransfers} />
 
 				<div className="grid gap-3 rounded-xl border p-3 md:grid-cols-4">
 					<Field>

@@ -50,6 +50,7 @@ export function PurchasePrice({
 	size = "default",
 	showDiscount = false,
 	transferDiscountPercent = null,
+	action,
 }: {
 	pricing: OfferPricing;
 	size?: PurchasePanelSize;
@@ -57,6 +58,11 @@ export function PurchasePrice({
 	showDiscount?: boolean;
 	/** Only the product dialog passes it; cards never show the transfer price. */
 	transferDiscountPercent?: number | null;
+	/**
+	 * A compact card's cart button, at the right of the comparison line, so the
+	 * price and its step keep the card's whole width.
+	 */
+	action?: ReactNode;
 }) {
 	const price = getPurchasePrice(pricing);
 	const transferStepPrice = getTransferStepPrice(
@@ -64,6 +70,19 @@ export function PurchasePrice({
 		transferDiscountPercent,
 		pricing.currency,
 	);
+	const comparisonLine = price.comparison ? (
+		<p className="text-muted-foreground text-xs tabular-nums">
+			{price.comparison.amount}{" "}
+			<span aria-hidden="true">{price.comparison.measureLabel}</span>
+			<span className="sr-only">{price.comparison.spokenLabel}</span>
+		</p>
+	) : size === "compact" ? (
+		// Only a missing or unreadable size lands here; holds the line so the
+		// steppers of a row stay aligned.
+		<p aria-hidden="true" className="text-xs">
+			&nbsp;
+		</p>
+	) : null;
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex flex-col gap-0.5">
@@ -107,19 +126,14 @@ export function PurchasePrice({
 						transferencia
 					</p>
 				) : null}
-				{price.comparison ? (
-					<p className="text-muted-foreground text-xs tabular-nums">
-						{price.comparison.amount}{" "}
-						<span aria-hidden="true">{price.comparison.measureLabel}</span>
-						<span className="sr-only">{price.comparison.spokenLabel}</span>
-					</p>
-				) : size === "compact" ? (
-					// Only a missing or unreadable size lands here; holds the line so the
-					// steppers of a row stay aligned.
-					<p aria-hidden="true" className="text-xs">
-						&nbsp;
-					</p>
-				) : null}
+				{action ? (
+					<div className="flex items-end justify-between gap-2">
+						{comparisonLine ?? <span />}
+						{action}
+					</div>
+				) : (
+					comparisonLine
+				)}
 			</div>
 			{price.saving ? (
 				<p className="w-fit rounded-full bg-brand-soft px-3 py-1.5 font-medium text-brand-soft-foreground text-xs">
@@ -132,28 +146,31 @@ export function PurchasePrice({
 
 export function PurchaseActionButton({
 	disabled,
-	inCart,
 	onAdd,
-	onViewInCart,
 }: {
 	disabled?: boolean;
-	inCart: boolean;
 	onAdd: () => void;
-	onViewInCart: () => void;
 }) {
 	return (
 		<Button
 			className="h-11 w-full rounded-full"
 			disabled={disabled}
-			onClick={inCart ? onViewInCart : onAdd}
+			onClick={onAdd}
 			size="lg"
 			type="button"
 			variant="highlight"
 		>
-			{inCart ? "Ver en el carrito" : "Agregar al carrito"}
+			Agregar al carrito
 		</Button>
 	);
 }
+
+/** Edits the quantity already in the cart, from the panel itself. */
+export type PurchasePanelCartControls = {
+	labels: { decrement: string; increment: string; remove: string };
+	onQuantityChange: (quantity: string) => void;
+	onRemove: () => void;
+};
 
 type PurchasePanelProps = {
 	terms: CatalogClientTerms;
@@ -164,8 +181,10 @@ type PurchasePanelProps = {
 	onQuantityChange: (quantity: string) => void;
 	/** The quantity already in the order, or `null` when it is not there. */
 	inCartQuantity: string | null;
-	/** The full-width button, usually a `PurchaseActionButton`. */
+	/** The full-width add button, usually a `PurchaseActionButton`; hidden once in the cart. */
 	action?: ReactNode;
+	/** Once in the cart, the stepper edits that quantity instead of the selection. */
+	cart: PurchasePanelCartControls;
 	disabled?: boolean;
 	size?: "default" | "hero";
 	showDiscount?: boolean;
@@ -174,8 +193,10 @@ type PurchasePanelProps = {
 
 /**
  * Price, quantity and action, top to bottom: the product dialog's and the home
- * spotlight's, where there is room to pick a quantity before adding. The total
- * is only announced to screen readers; the order shows it once added.
+ * spotlight's, where there is room to pick a quantity before adding. Once the
+ * product is in the cart, the action gives way to a stepper editing the cart's
+ * quantity, whose "−" at the minimum takes it out. The total is only announced
+ * to screen readers; the cart shows it.
  */
 export function PurchasePanel({
 	terms,
@@ -185,6 +206,7 @@ export function PurchasePanel({
 	onQuantityChange,
 	inCartQuantity,
 	action,
+	cart,
 	disabled,
 	size = "default",
 	showDiscount,
@@ -200,10 +222,33 @@ export function PurchasePanel({
 				transferDiscountPercent={transferDiscountPercent}
 			/>
 			{mode === "in-cart" && inCartQuantity !== null ? (
-				<p className="flex min-h-11 items-center justify-center gap-1.5 text-center font-medium text-sm text-success">
-					<CheckIcon aria-hidden="true" className="size-4 shrink-0" />
-					{getOfferInCartLabel(inCartQuantity, unit, presentation)}
-				</p>
+				<div className="flex flex-col items-center gap-2">
+					<QuantityStepper
+						disabled={disabled}
+						labels={cart.labels}
+						onCommit={cart.onQuantityChange}
+						onDecrement={() =>
+							cart.onQuantityChange(getPreviousQuantity(inCartQuantity, terms))
+						}
+						onIncrement={() =>
+							cart.onQuantityChange(getNextQuantity(inCartQuantity, terms))
+						}
+						presentation={presentation}
+						remove={{ label: cart.labels.remove, onRemove: cart.onRemove }}
+						showUnit={showsQuantityUnit(unit)}
+						size="lg"
+						terms={terms}
+						unit={unit}
+						value={inCartQuantity}
+					/>
+					<p
+						aria-live="polite"
+						className="flex items-center justify-center gap-1.5 text-center font-medium text-sm text-success"
+					>
+						<CheckIcon aria-hidden="true" className="size-4 shrink-0" />
+						{getOfferInCartLabel(inCartQuantity, unit, presentation)}
+					</p>
+				</div>
 			) : mode === "fixed" ? (
 				<p className="flex min-h-11 items-center justify-center text-center font-medium text-sm">
 					{getOfferFixedQuantityLabel(terms, unit, presentation)}
@@ -231,7 +276,7 @@ export function PurchasePanel({
 					</p>
 				</div>
 			)}
-			{action}
+			{mode === "in-cart" ? null : action}
 		</div>
 	);
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { decimalOutputSchema } from "~/schemas/_schema-helpers";
 import { catalogCurrencySchema } from "~/schemas/catalog.schemas";
 import { TRANSFER_DISCOUNT_MAX_PERCENT } from "~/shared/common/transfer-discount";
+import { transferRejectionReasons } from "~/shared/common/transfer-rejection";
 
 const emptyStringToNull = (value: unknown) => {
 	if (typeof value !== "string") return value;
@@ -48,6 +49,18 @@ export const paymentListInputSchema = z.object({
 	status: paymentAttemptStatusSchema.optional(),
 	eventStatus: paymentProviderEventStatusSchema.optional(),
 	search: z.string().trim().optional(),
+	/**
+	 * Only transfers waiting for an admin: pending external attempts whose
+	 * customer already reported the receipt, oldest report first.
+	 */
+	declaredOnly: z.boolean().optional(),
+});
+
+/** What the admin menu and the "por verificar" view need about the queue. */
+export const declaredTransfersSummarySchema = z.object({
+	count: z.number().int().nonnegative(),
+	/** The weekly closing that last passed: reports before it are late. */
+	lastClosing: z.date(),
 });
 
 export const paymentAttemptListItemSchema = z.object({
@@ -67,6 +80,8 @@ export const paymentAttemptListItemSchema = z.object({
 	checkoutUrl: z.string().nullable(),
 	sandboxCheckoutUrl: z.string().nullable(),
 	expiresAt: z.date().nullable(),
+	declaredReceiptReference: z.string().nullable(),
+	declaredReceiptAt: z.date().nullable(),
 	completedAt: z.date().nullable(),
 	cancelledAt: z.date().nullable(),
 	createdAt: z.date(),
@@ -74,6 +89,7 @@ export const paymentAttemptListItemSchema = z.object({
 	userOrder: z.object({
 		id: z.number().int().positive(),
 		code: z.string(),
+		cart: z.object({ id: z.number().int().positive(), code: z.string() }),
 		status: z.enum([
 			"pending",
 			"processing",
@@ -164,6 +180,7 @@ export const paymentEventListItemSchema = z.object({
 			userOrder: z.object({
 				id: z.number().int().positive(),
 				code: z.string(),
+				cart: z.object({ id: z.number().int().positive(), code: z.string() }),
 				user: z.object({
 					id: z.string(),
 					name: z.string(),
@@ -238,12 +255,9 @@ export const externalPaymentSettingsSchema = z.object({
 	cbu: z.string().trim().max(64, "El CBU es demasiado largo"),
 	alias: nullableTextSchema,
 	taxId: nullableTextSchema,
+	// The note shown under the transfer data. Older rows also carry
+	// `expiresInHours`; transfers no longer expire, and the key is dropped on read.
 	instructions: nullableTextSchema,
-	expiresInHours: z.coerce
-		.number()
-		.int()
-		.positive("La expiración debe ser positiva")
-		.default(72),
 	transferDiscountPercent: z.coerce
 		.number()
 		.min(0, "El descuento no puede ser negativo")
@@ -263,8 +277,10 @@ export const externalPaymentInstructionsSchema =
 	externalPaymentSettingsSchema.extend({
 		amount: decimalOutputSchema,
 		currency: catalogCurrencySchema,
-		orderCode: z.string(),
-		expiresAt: z.date().nullable(),
+		// The order number ("Pedido #226") and the reference built from it
+		// ("COCO-226"); the transfer has no deadline, only the next closing.
+		orderId: z.number().int().positive(),
+		reference: z.string(),
 	});
 
 export const externalPaymentConfigSchema = z.object({
@@ -276,9 +292,40 @@ export const externalPaymentConfigSchema = z.object({
 	updatedAt: z.date().nullable(),
 });
 
+const CBU_PATTERN = /^\d{22}$/;
+const ALIAS_PATTERN = /^[A-Za-z0-9.-]{6,20}$/;
+const CUIT_PATTERN = /^\d{2}-?\d{8}-?\d$/;
+
+/**
+ * Saving checks the bank data a customer will copy. Reading stays lenient
+ * (`externalPaymentSettingsSchema`), so a stored row with old test data never
+ * breaks the checkout.
+ */
 export const externalPaymentConfigUpdateInputSchema = z.object({
 	enabled: z.boolean(),
-	settings: externalPaymentSettingsSchema,
+	settings: externalPaymentSettingsSchema.superRefine((settings, ctx) => {
+		if (settings.cbu !== "" && !CBU_PATTERN.test(settings.cbu)) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["cbu"],
+				message: "El CBU tiene 22 dígitos, sin espacios ni puntos",
+			});
+		}
+		if (settings.alias !== null && !ALIAS_PATTERN.test(settings.alias)) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["alias"],
+				message: "El alias tiene de 6 a 20 letras, números, puntos o guiones",
+			});
+		}
+		if (settings.taxId !== null && !CUIT_PATTERN.test(settings.taxId)) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["taxId"],
+				message: "El CUIT tiene 11 dígitos, con o sin guiones",
+			});
+		}
+	}),
 });
 
 export const paymentAttemptActionInputSchema = z.object({
@@ -300,10 +347,30 @@ export const paymentAttemptSettleInputSchema =
 			.string()
 			.trim()
 			.min(3, "Ingresá la referencia del comprobante"),
+		/**
+		 * When the money reached the bank, as the admin reads it there. It becomes
+		 * the payment time (`completedAt`), which places the demand in its weekly
+		 * closing (ADR 0016). The server checks it is not in the future.
+		 */
+		transferredAt: z.coerce.date({
+			error: "Ingresá la fecha y hora de la transferencia",
+		}),
 		note: nullableTextSchema,
 	});
 
-export const paymentAttemptRejectInputSchema =
-	paymentAttemptActionInputSchema.extend({
-		reason: z.string().trim().min(5, "Indicá un motivo para rechazar el pago"),
+export const paymentAttemptRejectInputSchema = paymentAttemptActionInputSchema
+	.extend({
+		reason: z.enum(transferRejectionReasons, {
+			error: "Elegí un motivo para rechazar el pago",
+		}),
+		detail: nullableTextSchema,
+	})
+	.superRefine((input, ctx) => {
+		if (input.reason === "other" && (input.detail?.length ?? 0) < 5) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["detail"],
+				message: "Contale al cliente qué pasó con la transferencia",
+			});
+		}
 	});

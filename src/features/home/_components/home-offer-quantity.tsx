@@ -2,10 +2,12 @@
 
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { homeOfferTerms } from "~/features/cart/cart-mappers";
+import { useCartActions } from "~/features/cart/use-cart-sync";
 import {
 	PurchasePanel,
 	usePurchaseQuantity,
 } from "~/features/catalog/_components/purchase-panel";
+import { getCompactPurchaseLabels } from "~/features/catalog/compact-purchase";
 import type { HomeOffer } from "~/shared/common/home.types";
 import { useCartStore } from "~/store/cart-store";
 
@@ -42,26 +44,31 @@ export function useHomeOfferQuantity(offer: HomeOffer) {
 	return useContext(HomeOfferQuantityContext)?.quantity ?? offer.moq;
 }
 
-export function useHomeOfferCartQuantity(offer: HomeOffer) {
-	return useCartStore((state) =>
-		state.hasHydrated
-			? (state.items[String(offer.productClientTermsId)]?.quantity ?? null)
-			: null,
-	);
-}
-
 export function HomeOfferPurchasePanel({
 	offer,
 	action,
 	size,
+	isAuthenticated,
+	userId,
 }: {
 	offer: HomeOffer;
 	action?: ReactNode;
 	size?: "default" | "hero";
+	isAuthenticated: boolean;
+	userId: string | null;
 }) {
 	const state = useContext(HomeOfferQuantityContext);
 	const hasHydrated = useCartStore((store) => store.hasHydrated);
-	const cartQuantity = useHomeOfferCartQuantity(offer);
+	const cartItem = useCartStore((store) =>
+		store.hasHydrated
+			? store.items[String(offer.productClientTermsId)]
+			: undefined,
+	);
+	const { updateQuantity, removeItem, isPending } = useCartActions({
+		isAuthenticated,
+		userId,
+	});
+	const terms = homeOfferTerms(offer);
 	if (!state) {
 		throw new Error(
 			"HomeOfferPurchasePanel must render inside HomeOfferQuantityProvider",
@@ -71,13 +78,25 @@ export function HomeOfferPurchasePanel({
 	return (
 		<PurchasePanel
 			action={action}
-			disabled={!hasHydrated}
-			inCartQuantity={cartQuantity}
+			cart={{
+				labels: getCompactPurchaseLabels(
+					offer.productName,
+					terms,
+					offer.unit,
+					offer,
+				),
+				onQuantityChange: (quantity) => {
+					if (cartItem) updateQuantity(cartItem, quantity);
+				},
+				onRemove: () => removeItem(offer.productClientTermsId),
+			}}
+			disabled={!hasHydrated || isPending}
+			inCartQuantity={cartItem?.quantity ?? null}
 			onQuantityChange={state.setQuantity}
 			presentation={offer}
 			quantity={state.quantity}
 			size={size}
-			terms={homeOfferTerms(offer)}
+			terms={terms}
 			unit={offer.unit}
 		/>
 	);

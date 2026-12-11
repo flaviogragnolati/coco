@@ -12,6 +12,7 @@ import {
 	DialogTitle,
 } from "~/components/ui/dialog";
 import { Skeleton } from "~/components/ui/skeleton";
+import { FavoriteToggle } from "~/features/catalog/_components/favorite-toggle";
 import { ProductImage } from "~/features/catalog/_components/product-image";
 import { useWeeklyClosing } from "~/features/weekly-closing/weekly-closing-provider";
 import { cn } from "~/lib/utils";
@@ -44,7 +45,8 @@ export function ProductDetailsDialog({
 	onAdd,
 	onDetails,
 	onOpenChange,
-	onViewInCart,
+	onQuantityChange,
+	onRemove,
 }: ProductDetailsDialogProps) {
 	const detailQuery = api.catalog.getProductDetail.useQuery(
 		{ id: productId ?? 0 },
@@ -154,16 +156,23 @@ export function ProductDetailsDialog({
 						<>
 							<div className="grid gap-5 md:grid-cols-[18rem_1fr]">
 								<div className="flex flex-col gap-3">
-									<ProductImage
-										className="flex aspect-square w-full items-center justify-center rounded-2xl"
-										imageUrl={mainImage}
-										legend={{
-											backdropColor:
-												product.category?.photoBackgroundColor ?? null,
-										}}
-										name={product.name}
-										placeholderClassName="bg-muted text-muted-foreground"
-									/>
+									<div className="relative">
+										<ProductImage
+											className="flex aspect-square w-full items-center justify-center rounded-2xl"
+											imageUrl={mainImage}
+											legend={{
+												backdropColor:
+													product.category?.photoBackgroundColor ?? null,
+											}}
+											name={product.name}
+											placeholderClassName="bg-muted text-muted-foreground"
+										/>
+										<FavoriteToggle
+											className="absolute top-3 right-3"
+											productId={product.id}
+											productName={product.name}
+										/>
+									</div>
 									{galleryImages.length > 1 ? (
 										<div className="grid grid-cols-3 gap-2">
 											{galleryImages.slice(0, 6).map((imageUrl, index) => (
@@ -195,14 +204,9 @@ export function ProductDetailsDialog({
 											cartQuantities.get(product.terms.id) ?? null
 										}
 										key={product.terms.id}
-										onAdd={(selected, quantity) => {
-											onAdd(selected, quantity);
-											onOpenChange(false);
-										}}
-										onViewInCart={() => {
-											onOpenChange(false);
-											onViewInCart();
-										}}
+										onAdd={onAdd}
+										onQuantityChange={onQuantityChange}
+										onRemove={onRemove}
 										product={product}
 										showDiscount
 										transferDiscountPercent={
@@ -213,6 +217,10 @@ export function ProductDetailsDialog({
 							</div>
 							<SimilarProductsSection
 								cartQuantities={cartQuantities}
+								disabled={disabled}
+								onAdd={onAdd}
+								onQuantityChange={onQuantityChange}
+								onRemove={onRemove}
 								onSelect={onDetails}
 								product={product}
 							/>

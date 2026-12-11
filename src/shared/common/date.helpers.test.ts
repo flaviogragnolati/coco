@@ -5,6 +5,7 @@ import {
 	formatDateTimeShort,
 	fromDateTimeLocalValue,
 	getNextClosing,
+	getPreviousClosing,
 	toDateTimeLocalValue,
 } from "./date.helpers";
 
@@ -132,5 +133,42 @@ describe("getNextClosing", () => {
 				closingMinute: 30,
 			}).toISOString(),
 		).toBe("2026-11-15T21:30:00.000Z");
+	});
+});
+
+describe("getPreviousClosing", () => {
+	const wednesdayNoon = {
+		closingWeekday: 3,
+		closingHour: 12,
+		closingMinute: 0,
+	};
+	const cases: Array<[label: string, now: string, expected: string]> = [
+		[
+			"from a Friday afternoon",
+			"2026-11-13T18:00:00Z",
+			"2026-11-11T15:00:00.000Z",
+		],
+		[
+			"the same Wednesday morning",
+			"2026-11-18T14:59:00Z",
+			"2026-11-11T15:00:00.000Z",
+		],
+		[
+			"at the exact closing instant, which already counts as closed",
+			"2026-11-18T15:00:00.000Z",
+			"2026-11-18T15:00:00.000Z",
+		],
+		[
+			"Wednesday 21:30 in Argentina, already Thursday in UTC",
+			"2026-11-19T00:30:00Z",
+			"2026-11-18T15:00:00.000Z",
+		],
+		["across the year end", "2027-01-02T16:00:00Z", "2026-12-30T15:00:00.000Z"],
+	];
+
+	test.each(cases)("%s", (_label, now, expected) => {
+		expect(getPreviousClosing(new Date(now), wednesdayNoon).toISOString()).toBe(
+			expected,
+		);
 	});
 });

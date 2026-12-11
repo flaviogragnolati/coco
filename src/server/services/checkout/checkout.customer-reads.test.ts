@@ -132,6 +132,18 @@ vi.mock("../payments/mercadopago/mercadopago-preference.service", () => ({
 	recoverMercadoPagoPreference: vi.fn(),
 }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutCart: vi.fn() }));
+vi.mock("../waitlist/waitlist.service", () => ({
+	assertCanConfirmOrders: vi.fn(async () => undefined),
+}));
+vi.mock("../legal/legal-document.service", () => ({
+	getActiveLegalDocument: vi.fn(async () => ({
+		id: 7,
+		kind: "terms",
+		version: 2,
+		publishedAt: new Date("2026-12-11T15:00:00.000Z"),
+		text: "Términos.",
+	})),
+}));
 
 let checkoutService: typeof import("./checkout.service");
 
@@ -176,8 +188,48 @@ describe("the order a frozen cart is waiting on", () => {
 			delivery: { mode: "homeDelivery", shippingAddressId: address.id },
 			paymentMethodId: externalMethod.id,
 			provider: "external",
+			openCharge: { amount: "450.00", transferDiscount: null },
 			release: "release",
 		});
+	});
+
+	// ADR 0013: the open transfer is shown at the amount it froze, whatever the
+	// percent is today.
+	test("an open transfer carries the charge it froze", async () => {
+		data.findLiveOrderByCartId.mockResolvedValueOnce(
+			liveOrder({
+				transactions: [
+					attempt({
+						amount: new Prisma.Decimal("42570"),
+						subtotalAmount: new Prisma.Decimal("47300"),
+						transferDiscountPercent: new Prisma.Decimal("10"),
+						transferDiscountAmount: new Prisma.Decimal("4730"),
+					}),
+				],
+			}),
+		);
+
+		const state = await checkoutService.getState("user-1");
+
+		expect(state.liveOrder?.openCharge).toEqual({
+			amount: "42570.00",
+			transferDiscount: {
+				percent: 10,
+				subtotal: "47300.00",
+				discount: "4730.00",
+				total: "42570.00",
+			},
+		});
+	});
+
+	test("a settled or Mercado Pago attempt has no open transfer charge", async () => {
+		data.findLiveOrderByCartId.mockResolvedValueOnce(
+			liveOrder({ transactions: [attempt({ provider: "mercadopago" })] }),
+		);
+
+		const state = await checkoutService.getState("user-1");
+
+		expect(state.liveOrder?.openCharge).toBeNull();
 	});
 
 	test("a pickup point order carries the point it was confirmed with", async () => {

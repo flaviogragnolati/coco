@@ -301,6 +301,34 @@ function toDemandItem(input: {
 	};
 }
 
+/**
+ * A submitted cart item no operation has taken yet: what the original demand
+ * of an operation is made of.
+ */
+export const aggregableCartItemWhere = {
+	deleted: false,
+	status: "submitted",
+	cart: {
+		deleted: false,
+		status: "submitted",
+	},
+	// Only *live* allocations exclude a cart item. A compensated one keeps
+	// its cancelled bridge rows as history and must become aggregable again
+	// (architecture §8). Safety rests on the open-roll over clause below,
+	// which is what keeps a supplier-cancelled item — whose cancellation
+	// always mints an open roll over — from being counted twice. Never
+	// weaken the two together.
+	cartItemLotItems: {
+		none: {
+			lotItem: {
+				status: { not: "cancelled" },
+				lot: { status: { not: "cancelled" } },
+			},
+		},
+	},
+	rollOvers: { none: { status: "open" } },
+} satisfies Prisma.CartItemWhereInput;
+
 async function listOriginalDemand(
 	db: OperationDb,
 	input: { from: Date; to: Date },
@@ -318,29 +346,7 @@ async function listOriginalDemand(
 					},
 				},
 			},
-			sourceCartItem: {
-				deleted: false,
-				status: "submitted",
-				cart: {
-					deleted: false,
-					status: "submitted",
-				},
-				// Only *live* allocations exclude a cart item. A compensated one keeps
-				// its cancelled bridge rows as history and must become aggregable again
-				// (architecture §8). Safety rests on the open-roll over clause below,
-				// which is what keeps a supplier-cancelled item — whose cancellation
-				// always mints an open roll over — from being counted twice. Never
-				// weaken the two together.
-				cartItemLotItems: {
-					none: {
-						lotItem: {
-							status: { not: "cancelled" },
-							lot: { status: { not: "cancelled" } },
-						},
-					},
-				},
-				rollOvers: { none: { status: "open" } },
-			},
+			sourceCartItem: aggregableCartItemWhere,
 		},
 		select: {
 			id: true,

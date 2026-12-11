@@ -13,6 +13,7 @@ import {
 	orderDetailSchema,
 	orderListOutputSchema,
 } from "~/schemas/checkout.schemas";
+import type { PublishedLegalDocument } from "~/schemas/legal-document.schemas";
 import { db } from "~/server/db";
 import { runSerializable } from "~/server/services/admin/_base/serializable-transaction";
 import { enqueueCustomerEmail } from "~/server/services/notifications/customer-email.data";
@@ -37,15 +38,16 @@ import type {
 	OrderPaymentReturn,
 	OrderPaymentReturnInput,
 } from "~/shared/common/checkout.types";
-import { CHECKOUT_TERMS } from "~/shared/common/checkout-terms";
 import {
 	buildCartSnapshot,
 	calculateLineTotal,
 	formatCurrency,
 	selectProductImage,
+	toMoneyString,
 } from "~/shared/common/commerce.helpers";
 import { readPickupPointSnapshot } from "~/shared/common/delivery-display";
 import { selectOrderDisplayAttempt } from "~/shared/common/order-display";
+import { transferReference } from "~/shared/common/order-number";
 import {
 	readSnapshotProduct,
 	withSnapshotPresentation,
@@ -57,6 +59,7 @@ import {
 } from "~/shared/common/transfer-discount";
 import { termsToClientTerms } from "../_base/client-terms.mapper";
 import { isClientTermsUsable } from "../_base/terms-validity";
+import { getActiveLegalDocument } from "../legal/legal-document.service";
 import { appLogger } from "../logging/app-logger.service";
 import {
 	EXTERNAL_PROVIDER,
@@ -71,6 +74,7 @@ import {
 	createMercadoPagoPreference,
 	recoverMercadoPagoPreference,
 } from "../payments/mercadopago/mercadopago-preference.service";
+import { assertCanConfirmOrders } from "../waitlist/waitlist.service";
 import {
 	type CheckoutAddressRecord,
 	type CheckoutCartRecord,
@@ -114,8 +118,6 @@ import {
 } from "./checkout-release.decision";
 import { isSpentPaymentAttempt } from "./payment-attempt.decision";
 import { decideOpenAttemptHandling } from "./payment-charge.decision";
-
-const HOUR_IN_MS = 60 * 60 * 1000;
 
 type CheckoutCartItemRecord = CheckoutCartRecord["cartItems"][number];
 
@@ -225,13 +227,41 @@ function assertSingleCurrency(cart: CartSnapshot) {
 	return total;
 }
 
-function buildTermsSnapshot(acceptedAt: Date) {
+/** What the order keeps of the terms it accepted, text as the customer read it. */
+function buildTermsSnapshot(terms: PublishedLegalDocument, acceptedAt: Date) {
 	return {
 		source: "checkout",
-		version: CHECKOUT_TERMS.version,
-		text: CHECKOUT_TERMS.text,
+		documentId: terms.id,
+		version: terms.version,
+		publishedAt: terms.publishedAt.toISOString(),
+		text: terms.text,
 		acceptedAt: acceptedAt.toISOString(),
 	};
+}
+
+/**
+ * The active terms a new order accepts: the version the screen showed, or a
+ * refusal that sends the customer back to read the current one.
+ */
+async function requireAcceptedTerms(
+	tx: Prisma.TransactionClient,
+	termsDocumentId: number | null,
+) {
+	const terms = await getActiveLegalDocument("terms", tx);
+	if (!terms) {
+		throw new TRPCError({
+			code: "PRECONDITION_FAILED",
+			message:
+				"Estamos actualizando los términos y condiciones. Probá de nuevo en un rato.",
+		});
+	}
+	if (terms.id !== termsDocumentId) {
+		throw new TRPCError({
+			code: "CONFLICT",
+			message: "Actualizamos los términos. Revisalos y volvé a confirmar.",
+		});
+	}
+	return terms;
 }
 
 function buildPriceSnapshot(item: CheckoutCartItemRecord) {
@@ -414,7 +444,7 @@ async function getPaymentRedirectUrl(
 			});
 			throw new TRPCError({
 				code: "INTERNAL_SERVER_ERROR",
-				message: `No pudimos verificar el vendedor de prueba. Volvé a confirmar tu pedido. Referencia #${attempt.id}.`,
+				message: `No pudimos verificar el vendedor de prueba. Volvé a confirmar tu pedido. Referencia de pago ${attempt.id}.`,
 			});
 		}
 	}
@@ -425,7 +455,7 @@ async function getPaymentRedirectUrl(
 		});
 		throw new TRPCError({
 			code: "BAD_GATEWAY",
-			message: `No hay un enlace disponible para el vendedor de prueba. Contactá a soporte. Referencia #${attempt.id}.`,
+			message: `No hay un enlace disponible para el vendedor de prueba. Contactá a soporte. Referencia de pago ${attempt.id}.`,
 		});
 	}
 	return attempt.sandboxCheckoutUrl;
@@ -492,7 +522,7 @@ async function buildPaymentResult(input: {
 		});
 		throw new TRPCError({
 			code: "BAD_GATEWAY",
-			message: `Mercado Pago no devolvió el enlace de pago. Volvé a confirmar para recuperarlo. Referencia #${input.transaction.id}.`,
+			message: `Mercado Pago no devolvió el enlace de pago. Volvé a confirmar para recuperarlo. Referencia de pago ${input.transaction.id}.`,
 		});
 	}
 	return result;
@@ -500,18 +530,18 @@ async function buildPaymentResult(input: {
 
 function buildExternalPaymentInstructions(input: {
 	settings: ExternalPaymentSettings;
-	orderCode: string;
+	orderId: number;
 	transaction: Pick<
 		OrderDetailRecord["transactions"][number],
-		"amount" | "currency" | "expiresAt"
+		"amount" | "currency"
 	>;
 }): ExternalPaymentInstructions {
 	return externalPaymentInstructionsSchema.parse({
 		...input.settings,
 		amount: input.transaction.amount.toString(),
 		currency: input.transaction.currency,
-		orderCode: input.orderCode,
-		expiresAt: input.transaction.expiresAt,
+		orderId: input.orderId,
+		reference: transferReference(input.orderId),
 	});
 }
 
@@ -523,7 +553,7 @@ function buildExternalPaymentInstructions(input: {
 async function loadExternalPaymentInstructions(
 	database: CheckoutDbClient,
 	input: {
-		orderCode: string;
+		orderId: number;
 		transaction: OrderDetailRecord["transactions"][number];
 	},
 ) {
@@ -534,7 +564,7 @@ async function loadExternalPaymentInstructions(
 
 	return buildExternalPaymentInstructions({
 		settings: config.settings,
-		orderCode: input.orderCode,
+		orderId: input.orderId,
 		transaction: input.transaction,
 	});
 }
@@ -547,7 +577,7 @@ async function loadOrderExternalPayment(
 	if (!latestTransaction) return null;
 
 	const instructions = await loadExternalPaymentInstructions(database, {
-		orderCode: order.code,
+		orderId: order.id,
 		transaction: latestTransaction,
 	});
 	if (!instructions) return null;
@@ -583,6 +613,31 @@ function toLiveOrderDelivery(
 		: null;
 }
 
+/** The frozen charge of a payable transfer attempt, as the screen shows it. */
+function toOpenTransferCharge(
+	attempt: OrderDetailRecord["transactions"][number] | null,
+): CheckoutLiveOrder["openCharge"] {
+	if (!attempt || attempt.provider !== EXTERNAL_PROVIDER) return null;
+	if (attempt.status !== "pending") return null;
+
+	const amount = toMoneyString(Number(attempt.amount));
+	const { subtotalAmount, transferDiscountPercent, transferDiscountAmount } =
+		attempt;
+
+	return {
+		amount,
+		transferDiscount:
+			subtotalAmount && transferDiscountPercent && transferDiscountAmount
+				? {
+						percent: Number(transferDiscountPercent),
+						subtotal: toMoneyString(Number(subtotalAmount)),
+						discount: toMoneyString(Number(transferDiscountAmount)),
+						total: amount,
+					}
+				: null,
+	};
+}
+
 /**
  * The order a cart at checkout is waiting on, read inside the caller's
  * transaction. Null for an editable cart, and for a cart an older flow left at
@@ -609,6 +664,7 @@ async function loadLiveOrderState(
 		delivery: toLiveOrderDelivery(order),
 		paymentMethodId: latestAttempt?.paymentMethod.id ?? null,
 		provider: latestAttempt?.provider ?? null,
+		openCharge: toOpenTransferCharge(latestAttempt),
 		// The cart is at checkout, so the decision is never `notAtCheckout`.
 		release: release === "notAtCheckout" ? "release" : release,
 	};
@@ -647,7 +703,7 @@ export async function start(userId: string): Promise<CheckoutState> {
 			addresses: addresses.map(toCheckoutAddress),
 			paymentMethods: paymentMethods.map(toCheckoutPaymentMethod),
 			pickupPoints,
-			termsText: CHECKOUT_TERMS.text,
+			terms: await getActiveLegalDocument("terms", tx),
 			transferDiscountPercent: externalConfig.enabled
 				? normalizeTransferDiscountPercent(
 						externalConfig.settings.transferDiscountPercent,
@@ -684,7 +740,7 @@ export async function getState(userId: string): Promise<CheckoutState> {
 			addresses: addresses.map(toCheckoutAddress),
 			paymentMethods: paymentMethods.map(toCheckoutPaymentMethod),
 			pickupPoints,
-			termsText: CHECKOUT_TERMS.text,
+			terms: await getActiveLegalDocument("terms", tx),
 			transferDiscountPercent: externalConfig.enabled
 				? normalizeTransferDiscountPercent(
 						externalConfig.settings.transferDiscountPercent,
@@ -879,12 +935,12 @@ async function loadAndSaveMercadoPagoPreference(
 		if (error instanceof TRPCError) {
 			throw new TRPCError({
 				code: error.code,
-				message: `${error.message} Referencia #${attemptId}.`,
+				message: `${error.message} Referencia de pago ${attemptId}.`,
 			});
 		}
 		throw new TRPCError({
 			code: stage === "persist" ? "INTERNAL_SERVER_ERROR" : "BAD_GATEWAY",
-			message: `No pudimos preparar el enlace de Mercado Pago. Volvé a confirmar tu pedido. Referencia #${attemptId}.`,
+			message: `No pudimos preparar el enlace de Mercado Pago. Volvé a confirmar tu pedido. Referencia de pago ${attemptId}.`,
 		});
 	}
 }
@@ -935,7 +991,7 @@ async function getExistingPaymentResult(
 		transaction: existing,
 		paymentMethod: toCheckoutPaymentMethod(existing.paymentMethod),
 		externalPayment: await loadExternalPaymentInstructions(db, {
-			orderCode: existing.userOrder.code,
+			orderId: existing.userOrder.id,
 			transaction: existing,
 		}),
 	});
@@ -1006,6 +1062,8 @@ export async function confirmAndPay(
 		input.idempotencyKey,
 	);
 	if (existingResult) return existingResult;
+	// The trial stage is enforced here, before anything is created (QA #134).
+	await assertCanConfirmOrders(userId);
 
 	const prepared = await runSerializable(db, async (tx) => {
 		const now = new Date();
@@ -1038,6 +1096,10 @@ export async function confirmAndPay(
 		const liveOrder = foundLiveOrder
 			? await updateOrderDelivery(tx, foundLiveOrder.id, delivery)
 			: null;
+		// Only a new order accepts terms; a live one keeps the version it took.
+		const acceptedTerms = liveOrder
+			? null
+			: await requireAcceptedTerms(tx, input.termsDocumentId);
 		const latestAttempt = liveOrder?.transactions[0] ?? null;
 		// Read inside the transaction: the percent in force now is the one the
 		// attempt freezes (ADR 0013).
@@ -1070,7 +1132,7 @@ export async function confirmAndPay(
 					paymentMethod: toCheckoutPaymentMethod(latestAttempt.paymentMethod),
 					message: buildReusedAttemptMessage(latestAttempt),
 					externalPayment: await loadExternalPaymentInstructions(tx, {
-						orderCode: liveOrder.code,
+						orderId: liveOrder.id,
 						transaction: latestAttempt,
 					}),
 				},
@@ -1115,7 +1177,11 @@ export async function confirmAndPay(
 				userId,
 				cartId: cart.id,
 				delivery,
-				termsSnapshot: buildTermsSnapshot(acceptedAt),
+				// Always set here: only a new order reaches this branch.
+				termsSnapshot: acceptedTerms
+					? buildTermsSnapshot(acceptedTerms, acceptedAt)
+					: null,
+				termsDocumentId: acceptedTerms?.id ?? null,
 				acceptedTermsAt: acceptedAt,
 				items: cart.cartItems.map((item) => ({
 					sourceCartItemId: item.id,
@@ -1146,12 +1212,16 @@ export async function confirmAndPay(
 				provider: providerConfig.provider,
 			},
 			provider: providerConfig.provider,
-			expiresAt: new Date(
-				now.getTime() +
-					(providerConfig.provider === "mercadopago"
-						? providerConfig.config.settings.preferenceExpiresInMinutes * 60_000
-						: providerConfig.config.settings.expiresInHours * HOUR_IN_MS),
-			),
+			// A transfer has no deadline: the next weekly closing is a target the
+			// screen shows, not an expiry (CONTEXT.md, "External payment").
+			expiresAt:
+				providerConfig.provider === "mercadopago"
+					? new Date(
+							now.getTime() +
+								providerConfig.config.settings.preferenceExpiresInMinutes *
+									60_000,
+						)
+					: undefined,
 			providerMode:
 				providerConfig.provider === "mercadopago"
 					? providerConfig.config.mode
@@ -1218,7 +1288,7 @@ export async function confirmAndPay(
 			"Registramos tu pedido. Hacé la transferencia con estos datos; confirmamos el pedido cuando la verifiquemos.",
 		externalPayment: buildExternalPaymentInstructions({
 			settings: externalSettings,
-			orderCode: prepared.order.code,
+			orderId: prepared.order.id,
 			transaction,
 		}),
 	});
@@ -1288,14 +1358,6 @@ export async function declareExternalReceipt(
 		throw new TRPCError({
 			code: "PRECONDITION_FAILED",
 			message: "Este pedido no tiene una transferencia pendiente de informar.",
-		});
-	}
-
-	if (isSpentPaymentAttempt(latestAttempt, new Date())) {
-		throw new TRPCError({
-			code: "PRECONDITION_FAILED",
-			message:
-				"El plazo para transferir venció. Volvé a confirmar el pedido para obtener datos nuevos.",
 		});
 	}
 

@@ -4,22 +4,47 @@ import {
 	DateTooltip,
 	IdTooltip,
 } from "~/features/admin/crud/_components/crud-cell-tooltips";
+import { NextStepButton } from "~/features/admin/crud/_components/crud-next-step";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
 import { OperationalDiagnosticBadge } from "~/features/admin/crud/_components/operational-diagnostic-badge";
+import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
 import type { CrudColumn } from "~/shared/common/admin-crud/crud.types";
-import type { ShipmentListItem } from "~/shared/common/admin-crud/shipment.types";
+import type {
+	ShipmentCommandKey,
+	ShipmentListItem,
+} from "~/shared/common/admin-crud/shipment.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
-import { shipmentStatusConfig, shipmentTypeConfig } from "./shipment.mappers";
+import { splitRecordActions } from "~/shared/common/fulfillment-next-step";
+import {
+	shipmentActionLabelMap,
+	shipmentActionPresentation,
+	shipmentStatusConfig,
+	shipmentTypeConfig,
+} from "./shipment.mappers";
 
-const shipmentColumns: CrudColumn<ShipmentListItem>[] = [
+type ShipmentTableHandlers = {
+	onSelect: (shipment: ShipmentListItem) => void;
+	onNextStep: (shipment: ShipmentListItem, key: ShipmentCommandKey) => void;
+};
+
+const shipmentColumns = ({
+	onSelect,
+	onNextStep,
+}: ShipmentTableHandlers): CrudColumn<ShipmentListItem>[] => [
 	{
 		key: "shipment",
 		header: "Envío",
 		className: "min-w-48",
 		cell: (shipment) => (
 			<div className="flex flex-col gap-1">
-				<span className="font-medium">{shipment.internalCode}</span>
+				<EntityRef
+					code={shipment.internalCode}
+					entity="shipment"
+					id={shipment.id}
+					onOpen={() => onSelect(shipment)}
+				/>
 				<span className="text-muted-foreground text-xs">{shipment.name}</span>
 				<IdTooltip id={shipment.id} label="Envío" />
 			</div>
@@ -98,18 +123,40 @@ const shipmentColumns: CrudColumn<ShipmentListItem>[] = [
 			</div>
 		),
 	},
+	{
+		key: "nextStep",
+		header: "Siguiente paso",
+		className: "min-w-40",
+		cell: (shipment) => {
+			const { nextStep } = presentSplit(
+				splitRecordActions("shipment", shipment),
+				shipmentActionLabelMap,
+				shipmentActionPresentation,
+			);
+
+			return nextStep ? (
+				<NextStepButton
+					action={nextStep}
+					onRun={() => onNextStep(shipment, nextStep.key)}
+					size="sm"
+				/>
+			) : (
+				<span className="text-muted-foreground text-xs">—</span>
+			);
+		},
+	},
 ];
 
 export function ShipmentTable({
 	shipments,
 	onSelect,
+	onNextStep,
 }: {
 	shipments: ShipmentListItem[];
-	onSelect: (shipment: ShipmentListItem) => void;
-}) {
+} & ShipmentTableHandlers) {
 	return (
 		<CrudTable
-			columns={shipmentColumns}
+			columns={shipmentColumns({ onSelect, onNextStep })}
 			getRowAriaLabel={(shipment) => `Ver envío ${shipment.internalCode}`}
 			getRowKey={(shipment) => shipment.id}
 			items={shipments}

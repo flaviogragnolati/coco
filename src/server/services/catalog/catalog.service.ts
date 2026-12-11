@@ -29,7 +29,8 @@ export async function categories() {
 	);
 }
 
-function mapListItem(
+/** Null when the product has no current terms: it cannot be bought now. */
+export function mapListItem(
 	record: CatalogProductListRecord,
 ): CatalogProductListItem | null {
 	const terms = record.productClientTerms[0];

@@ -330,6 +330,23 @@ monitor with it, and the UI renders the server-computed actions — every comman
 key on every call, disabled entries carrying a Spanish reason — and re-derives
 nothing.
 
+### One next step
+
+`src/shared/common/fulfillment-next-step.ts` ranks what the matrices declared
+reachable; it adds no rule of its own. `nextStepPriority` lists, per entity, the
+commands of the normal path in the order they are tried, and `remedyPriority`
+the ones that bring a disrupted record back. `splitAvailableActions` returns the
+first enabled key as `nextStep` and everything else, disabled entries included,
+as `others`; `splitRecordActions` picks the remedy table when the record's
+status took it off the path. The operation board, the lists and every record
+detail highlight that one command and keep the rest as "Otras acciones".
+
+The operation board (`admin.operationBoard.get`, served by
+`operation-board.service.ts` and the pure `operation-board.assembler.ts`) is a
+read of live records grouped into six stations plus the attention block. It
+stores nothing and launches the same commands as the dedicated screens, through
+the per-entity command hooks in `src/features/admin/crud/*/*-commands.tsx`.
+
 ### One write path
 
 Domain mutation + event publish in one transaction; `wake()` after commit;
@@ -376,6 +393,7 @@ always a command.
 | `admin.shipment` | list, getById, getStats, dispatch, receive, deliver, createEndUser, addPackages, retry, markDelayed, markFailed, recover |
 | `admin.carrierOrder` | list, getById, getStats, create, update, softDelete, hardDelete, request, confirm, markInTransit, complete, cancel, markFailed, addShipments, removeShipment |
 | `admin.rollOver` | list, getStats, resolve |
+| `admin.operationBoard` | get (read-only: stations, attention block, next step per pending item) |
 | `admin.tracking` | listEvents, getCartTimeline, getCartItemTimeline, getCartItemTimelineDetail |
 | `admin.operationsCart` | list, getById, getStats, update, quickUpdateStatus, softDelete, hardDelete |
 | `tracking` (customer) | getOrderTimeline, getOrderItemTimelines (redacted, six-stage journey) |

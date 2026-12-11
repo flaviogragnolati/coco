@@ -263,6 +263,13 @@ export class AdminOperationsSideEffects {
 		return this.runPackageHandlers("onPackageFractionated", ctx, changeSet);
 	}
 
+	onPackagePromoted(
+		ctx: AdminOperationsEffectContext,
+		changeSet: AdminPackageChangeSet,
+	) {
+		return this.runPackageHandlers("onPackagePromoted", ctx, changeSet);
+	}
+
 	onPackageDisrupted(
 		ctx: AdminOperationsEffectContext,
 		changeSet: AdminPackageChangeSet,

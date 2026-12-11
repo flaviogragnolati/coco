@@ -9,9 +9,11 @@ import { comboRouter } from "./admin/combo.router";
 import { destinationRouter } from "./admin/destination.router";
 import { glossaryProposalRouter } from "./admin/glossary-proposal.router";
 import { homeOffersRouter } from "./admin/home-offers.router";
+import { legalDocumentRouter } from "./admin/legal-document.router";
 import { lotRouter } from "./admin/lot.router";
 import { notificationRouter } from "./admin/notification.router";
 import { operationRouter } from "./admin/operation.router";
+import { operationBoardRouter } from "./admin/operation-board.router";
 import { operationsCartRouter } from "./admin/operations-cart.router";
 import { packageRouter } from "./admin/package.router";
 import { paymentRouter } from "./admin/payment.router";
@@ -29,6 +31,7 @@ import { supplierOrderRouter } from "./admin/supplier-order.router";
 import { adminTrackingRouter } from "./admin/tracking.router";
 import { userRouter } from "./admin/user.router";
 import { userOrderRouter } from "./admin/user-order.router";
+import { waitlistAdminRouter } from "./admin/waitlist.router";
 import { weeklyClosingRouter } from "./admin/weekly-closing.router";
 
 export const adminRouter = createTRPCRouter({
@@ -45,6 +48,7 @@ export const adminRouter = createTRPCRouter({
 	lot: lotRouter,
 	notification: notificationRouter,
 	operation: operationRouter,
+	operationBoard: operationBoardRouter,
 	operationsCart: operationsCartRouter,
 	package: packageRouter,
 	payment: paymentRouter,
@@ -62,5 +66,7 @@ export const adminRouter = createTRPCRouter({
 	tracking: adminTrackingRouter,
 	user: userRouter,
 	userOrder: userOrderRouter,
+	legalDocument: legalDocumentRouter,
 	weeklyClosing: weeklyClosingRouter,
+	waitlist: waitlistAdminRouter,
 });

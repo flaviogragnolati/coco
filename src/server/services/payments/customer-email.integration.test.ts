@@ -34,6 +34,8 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 	let termsId: number;
 	let productId: number;
 	let methodId: number;
+	let legalDocumentId: number;
+	let createdLegalDocument = false;
 	const actor = { id, role: "admin" as const };
 
 	beforeAll(async () => {
@@ -63,6 +65,30 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 		await client.user.create({
 			data: { id, name: "Comprador", email: `${id}@example.org` },
 		});
+		// The migration publishes version 1; a pushed schema has none, so one is
+		// made here and removed afterwards.
+		const activeTerms = await client.legalDocument.findFirst({
+			where: { kind: "terms", active: true },
+		});
+		if (activeTerms) {
+			legalDocumentId = activeTerms.id;
+		} else {
+			const latest = await client.legalDocument.findFirst({
+				where: { kind: "terms" },
+				orderBy: { version: "desc" },
+			});
+			const created = await client.legalDocument.create({
+				data: {
+					kind: "terms",
+					version: (latest?.version ?? 0) + 1,
+					body: "Términos de prueba.",
+					active: true,
+					publishedAt: new Date(),
+				},
+			});
+			legalDocumentId = created.id;
+			createdLegalDocument = true;
+		}
 		const method = await client.paymentMethod.create({
 			data: {
 				userId: id,
@@ -138,6 +164,8 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 				await client.productClientTerms.delete({ where: { id: termsId } });
 			if (productId) await client.product.delete({ where: { id: productId } });
 			if (pointId) await client.pickupPoint.delete({ where: { id: pointId } });
+			if (createdLegalDocument)
+				await client.legalDocument.delete({ where: { id: legalDocumentId } });
 			await client.user.deleteMany({ where: { id } });
 		} finally {
 			await client.$disconnect();
@@ -154,6 +182,7 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 			confirmAndPay(id, {
 				idempotencyKey: key,
 				acceptedTerms: true,
+				termsDocumentId: legalDocumentId,
 				paymentMethodId: methodId,
 				expectedAmount: "450.00",
 				delivery: { mode: "pickupPoint", pickupPointId: pointId },
@@ -171,10 +200,10 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 		expect(duplicate.transaction.id).toBe(first.transaction.id);
 		expect(first.externalPayment).toMatchObject({
 			amount: "450",
-			expiresAt: expect.any(Date),
+			reference: `COCO-${first.order.id}`,
 		});
 		await rejectExternalAttempt(
-			{ id: first.transaction.id, reason: "Transferencia sin acreditar" },
+			{ id: first.transaction.id, reason: "notFound", detail: null },
 			actor,
 		);
 		expect(await keys(first.order.id)).toEqual([
@@ -182,10 +211,19 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 			`rejected/${first.transaction.id}`,
 		]);
 
+		// The rejection leaves the order waiting: confirming again mints a new
+		// transfer on the same order.
 		const second = await confirm(crypto.randomUUID());
+		expect(second.order.id).toBe(first.order.id);
+		expect(second.transaction.id).not.toBe(first.transaction.id);
+		const earlierNotices = [
+			`transfer/${first.transaction.id}`,
+			`rejected/${first.transaction.id}`,
+		];
 		const input = {
 			id: second.transaction.id,
 			receiptReference: "referencia",
+			transferredAt: new Date(Date.now() - 60_000),
 			note: null,
 		};
 		const auditFailure = vi
@@ -203,7 +241,10 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 				where: { id: input.id },
 			}),
 		).toMatchObject({ status: "pending" });
-		expect(await keys(second.order.id)).toEqual([`transfer/${input.id}`]);
+		expect(await keys(second.order.id)).toEqual([
+			...earlierNotices,
+			`transfer/${input.id}`,
+		]);
 		const candidates = await Promise.allSettled([
 			settleExternalAttempt(input, actor),
 			settleExternalAttempt(input, actor),
@@ -215,6 +256,7 @@ describe.skipIf(!url)("transactional payment mail on PostgreSQL", () => {
 			}),
 		).toMatchObject({ status: "processing" });
 		expect(await keys(second.order.id)).toEqual([
+			...earlierNotices,
 			`transfer/${input.id}`,
 			`confirm/${second.order.id}`,
 		]);

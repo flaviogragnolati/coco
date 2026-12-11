@@ -92,6 +92,7 @@ import {
 	getShipmentStats,
 	listLatestShipmentTrackingEvents,
 	listShipmentCandidates,
+	listShipmentSummariesWhere,
 	type ShipmentCommandRecord,
 	type ShipmentDetailRecord,
 	type ShipmentReceiveRecord,
@@ -197,6 +198,13 @@ function summarizeShipment(
 		diagnosticCount: diagnostics.length,
 		highestDiagnosticSeverity: highestSeverity(diagnostics),
 		diagnosticMessages: diagnosticMessages(diagnostics),
+		availableActions: shipmentAvailableActions({
+			status: record.status,
+			type: record.type,
+			deliveryMode: record.deliveryMode,
+			packageCount: record.packages.length,
+			livePackageCount: livePackages(record).length,
+		}),
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
 		diagnostics,
@@ -227,13 +235,6 @@ async function toDetail(
 	return shipmentDetailSchema.parse({
 		...summary,
 		recoveryTarget,
-		availableActions: shipmentAvailableActions({
-			status: record.status,
-			type: record.type,
-			deliveryMode: record.deliveryMode,
-			packageCount: record.packages.length,
-			livePackageCount: livePackages(record).length,
-		}),
 		destinationAddressSnapshot: record.destinationAddressSnapshot,
 		destinationContactSnapshot: record.destinationContactSnapshot,
 		pickupPoint: record.pickupPoint,
@@ -314,6 +315,25 @@ export async function list(input: ShipmentListInput, database: AdminDb) {
 	return shipmentListOutputSchema.parse(
 		resolveDiagnosticListPage(summarized, input, records.length),
 	);
+}
+
+/**
+ * The list items of every shipment matching `where`, built by the same summary
+ * the list uses so the operation board can never disagree with it.
+ */
+export async function listItemsWhere(
+	where: Prisma.ShipmentWhereInput,
+	database: AdminDb,
+	take: number,
+): Promise<ShipmentListItem[]> {
+	const records = await listShipmentSummariesWhere(database, where, take);
+	const options: ShipmentDiagnosticsOptions = {
+		staleBefore: staleDispatchThreshold(),
+	};
+
+	return records
+		.map((record) => summarizeShipment(record, false, options))
+		.map(({ diagnostics: _diagnostics, ...item }) => item);
 }
 
 export async function getById(id: number, database: AdminDb) {

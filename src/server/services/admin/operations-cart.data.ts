@@ -142,6 +142,11 @@ const operationsCartDetailSelect = {
 					amount: true,
 					currency: true,
 					status: true,
+					provider: true,
+					declaredReceiptReference: true,
+					declaredReceiptAt: true,
+					externalTransactionId: true,
+					completedAt: true,
 					createdAt: true,
 					updatedAt: true,
 					paymentMethod: {

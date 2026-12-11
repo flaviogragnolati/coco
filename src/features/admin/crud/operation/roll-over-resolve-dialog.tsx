@@ -16,12 +16,13 @@ import {
 	buildAnnouncedToast,
 	resolveDisclosure,
 } from "~/features/admin/crud/_lib/fulfillment-effects";
+import { useFulfillmentInvalidation } from "~/features/admin/crud/_lib/use-fulfillment-invalidation";
 import { api } from "~/trpc/react";
 import { rollOverDisclosures } from "./operation.effects";
 
 /**
- * Owns its own mutation so the operation detail dialog stays presentational and
- * its props stay data-only.
+ * Owns its own mutation so its callers stay presentational and its props stay
+ * data-only.
  */
 export function RollOverResolveDialog({
 	open,
@@ -33,7 +34,7 @@ export function RollOverResolveDialog({
 	onOpenChange: (open: boolean) => void;
 }) {
 	const [reason, setReason] = useState("");
-	const utils = api.useUtils();
+	const invalidate = useFulfillmentInvalidation();
 
 	useEffect(() => {
 		if (open) setReason("");
@@ -48,13 +49,7 @@ export function RollOverResolveDialog({
 			);
 			toast.success(title, { description });
 			onOpenChange(false);
-			await Promise.all([
-				utils.admin.operation.invalidate(),
-				utils.admin.supplierOrder.invalidate(),
-				// The dialog is reachable from the roll-overs list too, which shows the
-				// status this command just changed.
-				utils.admin.rollOver.invalidate(),
-			]);
+			await invalidate();
 		},
 		onError: (error) => {
 			toast.error(error.message || "No se pudo resolver el rollover");

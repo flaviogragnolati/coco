@@ -6,20 +6,28 @@ import {
 } from "~/features/admin/crud/_components/crud-cell-tooltips";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
 import { OperationalDiagnosticBadge } from "~/features/admin/crud/_components/operational-diagnostic-badge";
 import type { CrudColumn } from "~/shared/common/admin-crud/crud.types";
 import type { LotListItem } from "~/shared/common/admin-crud/lot.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
 import { lotStatusConfig } from "./lot.mappers";
 
-const lotColumns: CrudColumn<LotListItem>[] = [
+const lotColumns = (
+	onOpen: (lot: LotListItem) => void,
+): CrudColumn<LotListItem>[] => [
 	{
 		key: "lot",
 		header: "Lote",
 		className: "min-w-44",
 		cell: (lot) => (
 			<div className="flex flex-col gap-1">
-				<span className="font-medium">{lot.code}</span>
+				<EntityRef
+					code={lot.code}
+					entity="lot"
+					id={lot.id}
+					onOpen={() => onOpen(lot)}
+				/>
 				<IdTooltip id={lot.id} label="Lote" />
 			</div>
 		),
@@ -42,11 +50,18 @@ const lotColumns: CrudColumn<LotListItem>[] = [
 		cell: (lot) => (
 			<div className="flex flex-col gap-1">
 				<span>{lot.supplier.name}</span>
-				<span className="text-muted-foreground text-xs">
-					{lot.supplierOrder
-						? `Orden ${lot.supplierOrder.code}`
-						: "Sin orden proveedor"}
-				</span>
+				{lot.supplierOrder ? (
+					<EntityRef
+						code={lot.supplierOrder.code}
+						entity="supplierOrder"
+						id={lot.supplierOrder.id}
+						size="sm"
+					/>
+				) : (
+					<span className="text-muted-foreground text-xs">
+						Sin orden proveedor
+					</span>
+				)}
 			</div>
 		),
 	},
@@ -109,7 +124,7 @@ export function LotTable({
 }) {
 	return (
 		<CrudTable
-			columns={lotColumns}
+			columns={lotColumns(onSelect)}
 			getRowAriaLabel={(lot) => `Ver lote ${lot.code}`}
 			getRowKey={(lot) => lot.id}
 			items={lots}

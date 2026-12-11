@@ -10,7 +10,10 @@ import {
 	type LifecycleCommandId,
 	lifecycleCommandIds,
 } from "~/shared/common/fulfillment-command-events";
-import { customerNoticeReason } from "~/shared/common/tracking-display";
+import {
+	customerNoticeReason,
+	userTrackingStageForEvent,
+} from "~/shared/common/tracking-display";
 import {
 	buildExceptionEvents,
 	buildExceptionResolvedEvents,
@@ -20,6 +23,7 @@ import {
 	buildPackageExceptionEvents,
 	buildPackageRecoveredEvents,
 	buildPickupArrivalEvents,
+	buildPromotionEvents,
 	buildRollOverEvents,
 	buildShipmentPackagedEvents,
 	buildWriteOffResolvedEvents,
@@ -419,6 +423,50 @@ test("a fractionated package publishes packaged events under its own new ids", (
 		new Set([...fractionated, ...dispatched].map((event) => event.eventKey))
 			.size,
 	).toBe(4);
+});
+
+test("the dispatch keeps its packaged key and promotion adds an outbound one", () => {
+	const dispatched = buildShipmentPackagedEvents(ctx, shipmentChangeSet);
+	// The same package row, promoted: the dispatch already used the plain key.
+	const promoted = buildPromotionEvents(ctx, {
+		packageId: 7,
+		packageName: "Paquete de Ada",
+		packagedLines: [line],
+	});
+
+	expect(dispatched[0]?.eventKey).toBe("package:7:line:70:cartItem:1:packaged");
+	expect(promoted.map((event) => event.eventKey)).toEqual([
+		"package:7:line:70:cartItem:1:packaged:outbound",
+		"package:7:line:70:cartItem:2:packaged:outbound",
+	]);
+});
+
+test("each packaged leg reaches its own customer stage", () => {
+	const stageOf = (events: ReturnType<typeof buildPromotionEvents>) =>
+		events
+			.flatMap((event) =>
+				mapDomainEventToTrackingCommands(domainEventSchema.parse(event)),
+			)
+			.map((command) =>
+				userTrackingStageForEvent(command.eventType, command.metadata),
+			);
+
+	expect(stageOf(buildShipmentPackagedEvents(ctx, shipmentChangeSet))).toEqual([
+		"carrier",
+		"carrier",
+	]);
+	expect(
+		stageOf(buildFractionationEvents(ctx, fractionationChangeSet)),
+	).toEqual(["ready", "ready"]);
+	expect(
+		stageOf(
+			buildPromotionEvents(ctx, {
+				packageId: 7,
+				packageName: "Paquete de Ada",
+				packagedLines: [line],
+			}),
+		),
+	).toEqual(["ready", "ready"]);
 });
 
 test("a receipt resolution and a retry resolution never collide", () => {

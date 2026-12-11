@@ -408,6 +408,20 @@ export async function listOperationCandidates(
 	});
 }
 
+/** Every operation matching `where`, oldest first. */
+export async function listOperationSummariesWhere(
+	db: AdminDbClient,
+	where: Prisma.OperationWhereInput,
+	take: number,
+) {
+	return db.operation.findMany({
+		where,
+		select: operationSummarySelect,
+		orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+		take,
+	});
+}
+
 export async function countOperationCandidates(
 	db: AdminDbClient,
 	input: OperationListInput,

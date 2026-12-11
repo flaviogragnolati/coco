@@ -4,6 +4,7 @@ import { Trash2Icon } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
 import { QuantityStepper } from "~/features/cart/_components/quantity-stepper";
+import { ProductBrandLine } from "~/features/catalog/_components/product-brand-line";
 import { cssUrl } from "~/features/catalog/_components/product-image";
 import { cn } from "~/lib/utils";
 import type { CartItem } from "~/shared/common/cart.types";
@@ -80,14 +81,10 @@ export function CartLineRow({
 				<div className="flex min-w-0 flex-1 flex-col gap-2">
 					<div className="flex items-start justify-between gap-2">
 						<div className="flex min-w-0 flex-col">
+							<ProductBrandLine brandName={item.product.brandName} />
 							<span className="truncate font-medium text-sm">
 								{item.product.name}
 							</span>
-							{item.product.brandName ? (
-								<span className="text-muted-foreground text-xs">
-									{item.product.brandName}
-								</span>
-							) : null}
 						</div>
 						{readOnly ? null : (
 							<Button
@@ -133,22 +130,14 @@ export function CartLineRow({
 			<div className="flex gap-3">
 				<CartLineImage className="aspect-square w-20" item={item} />
 				<div className="flex min-w-0 flex-col gap-1 sm:hidden">
+					<ProductBrandLine brandName={item.product.brandName} />
 					<span className="font-medium">{item.product.name}</span>
-					{item.product.brandName ? (
-						<span className="text-muted-foreground text-xs">
-							{item.product.brandName}
-						</span>
-					) : null}
 				</div>
 			</div>
 			<div className="flex min-w-0 flex-col gap-3">
 				<div className="hidden min-w-0 flex-col gap-1 sm:flex">
+					<ProductBrandLine brandName={item.product.brandName} />
 					<span className="font-medium">{item.product.name}</span>
-					{item.product.brandName ? (
-						<span className="text-muted-foreground text-xs">
-							{item.product.brandName}
-						</span>
-					) : null}
 				</div>
 				{readOnly ? (
 					<span className="text-muted-foreground text-sm">

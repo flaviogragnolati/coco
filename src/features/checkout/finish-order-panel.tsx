@@ -22,6 +22,7 @@ import { cn } from "~/lib/utils";
 import type { CatalogCurrency } from "~/shared/common/catalog.types";
 import type { CheckoutLiveOrder } from "~/shared/common/checkout.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
+import { formatOrderNumber } from "~/shared/common/order-number";
 import type { TransferDiscountBreakdown } from "~/shared/common/transfer-discount";
 import type { FinishBlocker, FinishSelection } from "./finish-order";
 import { paymentMethodCopy } from "./payment-method-copy";
@@ -250,6 +251,7 @@ export function FinishOrderPanel({
 	onLeaveCheckout,
 	leaving = false,
 	confirmTarget,
+	trialNotice = null,
 }: {
 	total: Total;
 	itemCount: number;
@@ -270,6 +272,8 @@ export function FinishOrderPanel({
 	leaving?: boolean;
 	/** Marks the terms and the button for an outside walkthrough. */
 	confirmTarget?: { [key: `data-${string}`]: string };
+	/** The trial stage's sign-up, under the button, while it blocks confirming. */
+	trialNotice?: ReactNode;
 }) {
 	const termsId = useId();
 	const delivery = deliveryRow(selection);
@@ -283,12 +287,15 @@ export function FinishOrderPanel({
 		<PanelShell title={liveOrder ? "Falta el pago" : "Finalizar"}>
 			{liveOrder ? (
 				<p className="text-sm">
-					Pedido <span className="font-mono">{liveOrder.code}</span> ·{" "}
+					<span className="font-semibold">
+						{formatOrderNumber(liveOrder.id)}
+					</span>{" "}
+					·{" "}
 					<Link
 						className="font-medium underline underline-offset-2"
 						href={`/my-orders/${liveOrder.id}`}
 					>
-						Ver el pedido
+						Seguí tu pedido desde acá
 					</Link>
 				</p>
 			) : null}
@@ -348,13 +355,14 @@ export function FinishOrderPanel({
 									onClick={onOpenTerms}
 									type="button"
 								>
-									términos del pedido
+									términos y condiciones
 								</button>
 								.
 							</span>
 						</div>
 					)}
 					<ActionButton action={action} className="hidden lg:flex" />
+					{trialNotice}
 					{liveOrder && onLeaveCheckout ? (
 						<Button
 							disabled={leaving}

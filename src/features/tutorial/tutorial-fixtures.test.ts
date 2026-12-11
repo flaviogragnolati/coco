@@ -203,8 +203,8 @@ describe("tutorial fixture journeys", () => {
 
 	it("is deterministic for a given now", () => {
 		const again = buildTutorialFixtures(now);
-		expect(again.orderDetail("packaging").timelines).toEqual(
-			fixtures.orderDetail("packaging").timelines,
+		expect(again.orderDetail("carrier").timelines).toEqual(
+			fixtures.orderDetail("carrier").timelines,
 		);
 	});
 });

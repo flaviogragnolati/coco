@@ -25,6 +25,9 @@ test("a guest sees the closing, the total and how to sign in to finish", async (
 	// The buttons stay disabled until the cart store hydrates.
 	await expect(add).toBeEnabled();
 	await add.click();
+	// Adding leaves the panel closed; the header's cart opens it.
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await page.getByRole("button", { name: "Abrir tu carrito" }).click();
 	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
 	await expect(
 		page.getByRole("link", { name: "Ver carrito completo" }),

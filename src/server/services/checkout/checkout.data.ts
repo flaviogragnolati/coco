@@ -408,6 +408,8 @@ export async function createUserOrder(
 		cartId: number;
 		delivery: OrderDeliveryColumns;
 		termsSnapshot: unknown;
+		/** The legal version accepted (ADR 0009). */
+		termsDocumentId: number | null;
 		acceptedTermsAt: Date;
 		items: Array<{
 			sourceCartItemId: number;
@@ -425,6 +427,7 @@ export async function createUserOrder(
 			cartId: input.cartId,
 			...deliveryColumnsData(input.delivery),
 			termsSnapshot: toPrismaInputJson(input.termsSnapshot),
+			termsDocumentId: input.termsDocumentId,
 			acceptedTermsAt: input.acceptedTermsAt,
 			items: {
 				create: input.items.map((item) => ({
@@ -655,6 +658,8 @@ export async function settleExternalTransaction(
 	input: {
 		id: number;
 		receiptReference: string;
+		/** The bank's time, not the click's (ADR 0016). */
+		transferredAt: Date;
 		responseSnapshot: unknown;
 	},
 ) {
@@ -662,7 +667,7 @@ export async function settleExternalTransaction(
 		where: { id: input.id },
 		data: {
 			status: "completed",
-			completedAt: new Date(),
+			completedAt: input.transferredAt,
 			externalTransactionId: input.receiptReference,
 			providerStatus: "settled_manually",
 			responseSnapshot: toPrismaInputJson(input.responseSnapshot),
@@ -675,7 +680,8 @@ export async function rejectExternalTransaction(
 	db: CheckoutDbClient,
 	input: {
 		id: number;
-		reason: string;
+		/** Shown to the customer as is. */
+		customerMessage: string;
 	},
 ) {
 	return db.userTransaction.update({
@@ -683,7 +689,7 @@ export async function rejectExternalTransaction(
 		data: {
 			status: "failed",
 			failureCode: "external_rejected",
-			failureMessage: input.reason,
+			failureMessage: input.customerMessage,
 		},
 		select: orderTransactionSelect,
 	});

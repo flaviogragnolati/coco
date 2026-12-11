@@ -182,7 +182,7 @@ export function buildCustomerOrderJourneyView(
 	items: CustomerOrderJourneyItemInput[],
 ): CustomerOrderJourneyView {
 	// Nothing happened yet (typically: payment not credited) — the caller shows a
-	// hint instead of six empty circles.
+	// hint instead of eight empty circles.
 	if (!items.some((item) => hasReachedAnyStage(item.timeline))) {
 		return { mode: "empty" };
 	}
@@ -284,7 +284,7 @@ export function buildOrderLineStages(
 export type CustomerOrderJourneySummary = {
 	/** The one track the order page draws. */
 	stages: TrackingJourneyStepperStage[];
-	/** "Etapa 2 de 6" or "En viaje · 3 de 4 productos"; null when there is nothing to add. */
+	/** "Etapa 2 de 8" or "En viaje · 3 de 4 productos"; null when there is nothing to add. */
 	caption: string | null;
 	/** Every product still in the order was handed over. */
 	delivered: boolean;

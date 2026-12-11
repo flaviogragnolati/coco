@@ -8,7 +8,6 @@ import {
 	SearchIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
@@ -23,31 +22,20 @@ import {
 	CrudLoadingState,
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
-import {
-	buildAnnouncedToast,
-	buildAppliedToast,
-} from "~/features/admin/crud/_lib/fulfillment-effects";
-import { supplierOrderDisclosures } from "~/features/admin/crud/supplier-order/supplier-order.effects";
 import { supplierOrderStatusOptions } from "~/features/admin/crud/supplier-order/supplier-order.mappers";
-import { SupplierOrderCancelDialog } from "~/features/admin/crud/supplier-order/supplier-order-cancel-dialog";
-import { SupplierOrderConfirmDialog } from "~/features/admin/crud/supplier-order/supplier-order-confirm-dialog";
+import { useSupplierOrderCommands } from "~/features/admin/crud/supplier-order/supplier-order-commands";
 import { SupplierOrderDetailDialog } from "~/features/admin/crud/supplier-order/supplier-order-detail-dialog";
-import { SupplierOrderDispatchDialog } from "~/features/admin/crud/supplier-order/supplier-order-dispatch-dialog";
-import { SupplierOrderRequestDialog } from "~/features/admin/crud/supplier-order/supplier-order-request-dialog";
 import { SupplierOrderTable } from "~/features/admin/crud/supplier-order/supplier-order-table";
 import type { CrudSortDirection } from "~/shared/common/admin-crud/crud.types";
 import type { DiagnosticState } from "~/shared/common/admin-crud/operational-diagnostic.types";
 import type {
-	SupplierOrderDetail,
+	SupplierOrderCommandKey,
 	SupplierOrderListItem,
 	SupplierOrderStatus,
 } from "~/shared/common/admin-crud/supplier-order.types";
 import { api } from "~/trpc/react";
 
 const allValue = "all";
-
-type SupplierOrderLotItem =
-	SupplierOrderDetail["lots"][number]["lotItems"][number];
 
 function positiveIntOrUndefined(value: string) {
 	if (!/^\d+$/.test(value)) return undefined;
@@ -60,13 +48,18 @@ export function SupplierOrdersClient({
 	initialFilters = {},
 }: {
 	initialDetailId?: number;
-	initialFilters?: { operationId?: string };
+	initialFilters?: {
+		operationId?: string;
+		status?: SupplierOrderStatus | "all";
+	};
 }) {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const [searchTerm, setSearchTerm] = useState("");
-	const [status, setStatus] = useState<SupplierOrderStatus | "all">("all");
+	const [status, setStatus] = useState<SupplierOrderStatus | "all">(
+		initialFilters.status ?? "all",
+	);
 	const [diagnosticState, setDiagnosticState] =
 		useState<DiagnosticState>("all");
 	const [supplierId, setSupplierId] = useState("");
@@ -76,14 +69,7 @@ export function SupplierOrdersClient({
 	const [selectedOrderId, setSelectedOrderId] = useState<number | null>(
 		initialDetailId ?? null,
 	);
-	const [requestOpen, setRequestOpen] = useState(false);
-	const [confirmOpen, setConfirmOpen] = useState(false);
-	const [dispatchOpen, setDispatchOpen] = useState(false);
-	const [cancelTarget, setCancelTarget] = useState<{
-		lotItem?: SupplierOrderLotItem;
-	} | null>(null);
-
-	const utils = api.useUtils();
+	const commands = useSupplierOrderCommands();
 
 	const updateFilter = <T,>(setter: (value: T) => void, value: T) => {
 		setter(value);
@@ -124,103 +110,14 @@ export function SupplierOrdersClient({
 		{ enabled: selectedOrderId !== null },
 	);
 
-	// A supplier order command moves lot, lot item and operation state too, so the
-	// neighbouring caches have to be dropped or the operation detail keeps showing
-	// stale counters right after a confirmation.
-	const invalidateSupplierOrderQueries = async () => {
-		await Promise.all([
-			utils.admin.supplierOrder.invalidate(),
-			utils.admin.lot.invalidate(),
-			utils.admin.operation.invalidate(),
-			utils.admin.package.invalidate(),
-			utils.admin.shipment.invalidate(),
-		]);
+	const runCommand = (
+		command: SupplierOrderCommandKey,
+		options?: { lotItemId?: number },
+	) => {
+		if (selectedOrderId !== null) {
+			commands.run(command, selectedOrderId, options);
+		}
 	};
-
-	// The pure-ladder commands report the effects they announced, resolved against
-	// the detail the dialog was showing: a successful one performed exactly that
-	// cascade by construction.
-	const requestMutation = api.admin.supplierOrder.request.useMutation({
-		onSuccess: async () => {
-			const { title, description } = buildAnnouncedToast(
-				"Orden solicitada al proveedor",
-				supplierOrderDisclosures.request,
-				{ supplierOrder: detailQuery.data },
-			);
-			toast.success(title, { description });
-			setRequestOpen(false);
-			await invalidateSupplierOrderQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo solicitar la orden");
-		},
-	});
-
-	const confirmMutation = api.admin.supplierOrder.confirm.useMutation({
-		onSuccess: async (result) => {
-			const { title, description } = buildAppliedToast(
-				"Orden confirmada",
-				result.applied,
-			);
-			toast.success(title, { description });
-			setConfirmOpen(false);
-			await invalidateSupplierOrderQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo confirmar la orden");
-		},
-	});
-
-	const registerDispatchMutation =
-		api.admin.supplierOrder.registerDispatch.useMutation({
-			onSuccess: async (result) => {
-				const { title, description } = buildAppliedToast(
-					"Despacho registrado",
-					result.applied,
-				);
-				toast.success(title, { description });
-				setDispatchOpen(false);
-				await invalidateSupplierOrderQueries();
-			},
-			onError: (error) => {
-				toast.error(error.message || "No se pudo registrar el despacho");
-			},
-		});
-
-	const cancelMutation = api.admin.supplierOrder.cancel.useMutation({
-		onSuccess: async () => {
-			const { title, description } = buildAnnouncedToast(
-				"Orden cancelada",
-				supplierOrderDisclosures.cancel,
-				{ supplierOrder: detailQuery.data },
-			);
-			toast.warning(title, { description });
-			setCancelTarget(null);
-			await invalidateSupplierOrderQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo cancelar la orden");
-		},
-	});
-
-	const cancelLineMutation = api.admin.supplierOrder.cancelLine.useMutation({
-		onSuccess: async () => {
-			const { title, description } = buildAnnouncedToast(
-				"Línea cancelada",
-				supplierOrderDisclosures.cancelLine,
-				{
-					supplierOrder: detailQuery.data,
-					lotItem: cancelTarget?.lotItem,
-				},
-			);
-			toast.warning(title, { description });
-			setCancelTarget(null);
-			await invalidateSupplierOrderQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo cancelar la línea");
-		},
-	});
 
 	const clearFilters = () => {
 		setSearchTerm("");
@@ -250,6 +147,7 @@ export function SupplierOrdersClient({
 
 		return (
 			<SupplierOrderTable
+				onNextStep={(order, key) => commands.run(key, order.id)}
 				onSelect={(order: SupplierOrderListItem) =>
 					setSelectedOrderId(order.id)
 				}
@@ -257,8 +155,6 @@ export function SupplierOrdersClient({
 			/>
 		);
 	};
-
-	const detail = detailQuery.data;
 
 	return (
 		<CrudPageShell
@@ -417,69 +313,15 @@ export function SupplierOrdersClient({
 			<SupplierOrderDetailDialog
 				errorMessage={detailQuery.error?.message}
 				isLoading={detailQuery.isFetching}
-				onCancel={() => setCancelTarget({})}
-				onCancelLine={(lotItem) => setCancelTarget({ lotItem })}
-				onConfirm={() => setConfirmOpen(true)}
+				onCommand={runCommand}
 				onOpenChange={(open) => {
 					if (!open) setSelectedOrderId(null);
 				}}
-				onRegisterDispatch={() => setDispatchOpen(true)}
-				onRequest={() => setRequestOpen(true)}
 				open={selectedOrderId !== null}
-				supplierOrder={detail}
+				supplierOrder={detailQuery.data}
 			/>
 
-			<SupplierOrderRequestDialog
-				isSubmitting={requestMutation.isPending}
-				onOpenChange={setRequestOpen}
-				onSubmit={(values) => {
-					if (!detail) return;
-					requestMutation.mutate({ id: detail.id, ...values });
-				}}
-				open={requestOpen}
-				supplierOrder={detail}
-			/>
-
-			<SupplierOrderConfirmDialog
-				isSubmitting={confirmMutation.isPending}
-				onOpenChange={setConfirmOpen}
-				onSubmit={(values) => confirmMutation.mutate(values)}
-				open={confirmOpen}
-				supplierOrder={detail}
-			/>
-
-			<SupplierOrderDispatchDialog
-				isSubmitting={registerDispatchMutation.isPending}
-				onOpenChange={setDispatchOpen}
-				onSubmit={(values) => registerDispatchMutation.mutate(values)}
-				open={dispatchOpen}
-				supplierOrder={detail}
-			/>
-
-			<SupplierOrderCancelDialog
-				isSubmitting={cancelMutation.isPending || cancelLineMutation.isPending}
-				lotItem={cancelTarget?.lotItem}
-				onOpenChange={(open) => {
-					if (!open) setCancelTarget(null);
-				}}
-				onSubmit={({ reason }) => {
-					if (!detail) return;
-					const lotItem = cancelTarget?.lotItem;
-
-					if (lotItem) {
-						cancelLineMutation.mutate({
-							id: detail.id,
-							lotItemId: lotItem.id,
-							reason,
-						});
-						return;
-					}
-
-					cancelMutation.mutate({ id: detail.id, reason });
-				}}
-				open={cancelTarget !== null}
-				supplierOrder={detail}
-			/>
+			{commands.dialogs}
 		</CrudPageShell>
 	);
 }

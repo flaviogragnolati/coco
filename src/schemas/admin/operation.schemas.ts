@@ -366,6 +366,14 @@ export const operationCancelOutputSchema = z.object({
 	applied: appliedEffectsSchema,
 });
 
+/** What "Nueva operación" prefills, aligned with the weekly closing (ADR 0016). */
+export const operationWindowSuggestionSchema = z.object({
+	from: z.date(),
+	to: z.date(),
+	/** Transfers reported before `to` that no admin has verified yet. */
+	lateDeclaredTransfers: z.number().int().nonnegative(),
+});
+
 export const operationStatsSchema = z.object({
 	total: z.number().int().nonnegative(),
 	draft: z.number().int().nonnegative(),

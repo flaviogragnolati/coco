@@ -3,6 +3,7 @@ import { decimalOutputSchema } from "~/schemas/_schema-helpers";
 import { externalPaymentInstructionsSchema } from "~/schemas/admin/payment.schemas";
 import { cartSnapshotSchema } from "~/schemas/cart.schemas";
 import { catalogCurrencySchema } from "~/schemas/catalog.schemas";
+import { publishedLegalDocumentSchema } from "~/schemas/legal-document.schemas";
 import {
 	checkoutPickupPointSchema,
 	deliveryModeSchema,
@@ -104,6 +105,24 @@ export const checkoutLiveOrderSchema = z.object({
 	/** Method and provider of the latest attempt; null before the first one. */
 	paymentMethodId: checkoutPaymentMethodIdSchema.nullable(),
 	provider: z.string().nullable(),
+	/**
+	 * What the open transfer attempt froze when it was minted (ADR 0013): the
+	 * screen shows this, never a recount with today's percent. Null when the
+	 * latest attempt is not a payable transfer.
+	 */
+	openCharge: z
+		.object({
+			amount: z.string(),
+			transferDiscount: z
+				.object({
+					percent: z.number(),
+					subtotal: z.string(),
+					discount: z.string(),
+					total: z.string(),
+				})
+				.nullable(),
+		})
+		.nullable(),
 	/** Whether "Volver a editar el pedido" may release the cart, or why not. */
 	release: z.enum([
 		"release",
@@ -120,7 +139,8 @@ export const checkoutStateSchema = z.object({
 	paymentMethods: z.array(checkoutPaymentMethodSchema),
 	/** Active points only; empty hides the pickup option. */
 	pickupPoints: z.array(checkoutPickupPointSchema),
-	termsText: z.string(),
+	/** The active terms, resolved; null while none is published (ADR 0009). */
+	terms: publishedLegalDocumentSchema.nullable(),
 	/** Null when paying by transfer gives no discount (ADR 0013). */
 	transferDiscountPercent: z
 		.number()
@@ -135,6 +155,11 @@ export const checkoutConfirmInputSchema = z.object({
 	acceptedTerms: z.literal(true, {
 		error: "Tenés que aceptar los términos para confirmar el pedido",
 	}),
+	/**
+	 * The terms version the screen showed. Only a new order checks it; null
+	 * when paying an order that already accepted its terms.
+	 */
+	termsDocumentId: z.number().int().positive().nullable(),
 	idempotencyKey: z.string().uuid(),
 	/** The amount the screen showed for the chosen payment method. */
 	expectedAmount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Monto inválido"),
@@ -311,6 +336,8 @@ export const orderDetailSchema = orderListItemSchema.extend({
 			providerStatus: z.string().nullable(),
 			failureCode: z.string().nullable(),
 			failureMessage: z.string().nullable(),
+			/** When the money moved; for a transfer, the bank's time (ADR 0016). */
+			completedAt: z.date().nullish(),
 			createdAt: z.date(),
 			...attemptTransferDiscountFields,
 			paymentMethod: checkoutPaymentMethodSchema.pick({

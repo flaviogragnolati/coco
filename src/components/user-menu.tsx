@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	HeartIcon,
 	LogOutIcon,
 	ShieldIcon,
 	ShoppingBagIcon,
@@ -108,6 +109,12 @@ export function UserMenu({ user, canAccessAdmin = false }: UserMenuProps) {
 						<Link href="/my-orders">
 							<ShoppingBagIcon />
 							Ver mis pedidos
+						</Link>
+					</DropdownMenuItem>
+					<DropdownMenuItem asChild>
+						<Link href="/favorites">
+							<HeartIcon />
+							Mis favoritos
 						</Link>
 					</DropdownMenuItem>
 				</DropdownMenuGroup>

@@ -42,6 +42,32 @@ describe("isSpentPaymentAttempt", () => {
 		).toBe(true);
 	});
 
+	test("a pending transfer never runs out of time, even with an old expiry", () => {
+		for (const expiresAt of [null, PAST, NOW, FUTURE]) {
+			expect(
+				isSpentPaymentAttempt(
+					{ status: "pending", expiresAt, provider: "external" },
+					NOW,
+				),
+			).toBe(false);
+		}
+		expect(
+			isSpentPaymentAttempt(
+				{ status: "pending", expiresAt: PAST, provider: "mercadopago" },
+				NOW,
+			),
+		).toBe(true);
+	});
+
+	test("a rejected transfer is spent, so confirming again mints a new one", () => {
+		expect(
+			isSpentPaymentAttempt(
+				{ status: "failed", expiresAt: null, provider: "external" },
+				NOW,
+			),
+		).toBe(true);
+	});
+
 	test("an attempt expiring exactly now is spent", () => {
 		expect(
 			isSpentPaymentAttempt({ status: "pending", expiresAt: NOW }, NOW),

@@ -73,6 +73,15 @@ export const cartGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/carts",
 	},
 	{
+		slug: "entidad-favorito",
+		kind: "entity",
+		section: "cart",
+		label: "Favorito",
+		definition:
+			"Un producto que el cliente guardó con el corazón para la compra que repite cada semana. Se ve en Mis favoritos; si esa semana el producto no tiene condiciones vigentes, aparece atenuado.",
+		occurrences: [{ code: "Favorite", db: "favorite" }],
+	},
+	{
 		slug: "entidad-item-de-carrito",
 		kind: "entity",
 		section: "cart",
@@ -91,6 +100,64 @@ export const cartGlossaryEntries: GlossaryEntry[] = [
 			"La orden comercial que resulta de confirmar un checkout, con sus snapshots de direcciones y términos aceptados.",
 		occurrences: [{ code: "UserOrder", db: "user_order" }],
 		href: "/admin/carts",
+	},
+	{
+		slug: "entidad-documento-legal",
+		kind: "entity",
+		section: "cart",
+		label: "Documento legal",
+		term: "Legal document",
+		definition:
+			"Una versión numerada de un texto legal, como los términos y condiciones. Hay a lo sumo una vigente por tipo; una versión publicada no se edita, y cada pedido guarda la que aceptó.",
+		aliases: ["Términos y condiciones"],
+		occurrences: [{ code: "LegalDocument", db: "legal_document" }],
+		href: "/admin/legal",
+	},
+	{
+		slug: "estado-documento-legal-terminos",
+		kind: "status",
+		section: "cart",
+		label: "Términos y condiciones",
+		definition:
+			"El tipo de documento legal que el cliente acepta al confirmar un pedido y que se publica en /terminos.",
+		occurrences: [
+			{ code: "LegalDocumentKind.terms", db: "legal_document.kind" },
+		],
+		href: "/admin/legal",
+	},
+	{
+		slug: "estado-documento-legal-privacidad",
+		kind: "status",
+		section: "cart",
+		label: "Política de privacidad",
+		definition:
+			"Tipo de documento legal reservado para la política de privacidad. Todavía no tiene versiones ni página.",
+		occurrences: [
+			{ code: "LegalDocumentKind.privacy", db: "legal_document.kind" },
+		],
+	},
+	{
+		slug: "estado-documento-legal-devoluciones",
+		kind: "status",
+		section: "cart",
+		label: "Política de devoluciones",
+		definition:
+			"Tipo de documento legal reservado para la política de devoluciones. Todavía no tiene versiones ni página.",
+		occurrences: [
+			{ code: "LegalDocumentKind.returns", db: "legal_document.kind" },
+		],
+	},
+	{
+		slug: "concepto-numero-de-pedido",
+		kind: "concept",
+		section: "cart",
+		label: "Pedido #N",
+		term: "Order number",
+		definition:
+			'El número corto con el que el cliente reconoce su pedido ("Pedido #226"): el id de la orden. La referencia que pone en el concepto de la transferencia es "COCO-226". El código largo ORD-… queda para el panel, que muestra los dos juntos ("#226 · ORD-…"). Pagos busca por cualquiera de las formas.',
+		aliases: ["Código de pedido"],
+		occurrences: [{ code: "UserOrder.id", db: "user_order.id" }],
+		href: "/admin/payments",
 	},
 	{
 		slug: "entidad-item-de-orden",

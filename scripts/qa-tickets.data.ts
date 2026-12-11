@@ -36,6 +36,7 @@ const SECTION_I = "I. Admin — Recepción y empaque";
 const SECTION_J = "J. Admin — Envío al cliente y entrega";
 const SECTION_K = "K. Admin — Rollovers, tracking y cierre del pedido";
 const SECTION_L = "L. Tutorial del cliente";
+const SECTION_M = "M. Admin — Tablero de operación";
 
 export const qaTicketSeedEntries: QaTicketSeedEntry[] = [
 	{
@@ -851,6 +852,90 @@ export const qaTicketSeedEntries: QaTicketSeedEntry[] = [
 			'Precondiciones: una cuenta de Google que nunca ingresó a CoCo (o un usuario con la invitación sin responder), y un segundo navegador.\n1) Sin sesión, agregar un producto e ir a pagar: ingresar con Google hasta llegar a `/checkout`.\n2) Pagar con Mercado Pago (sandbox) hasta volver a `/checkout/mercadopago/success`.\n3) Ir a `/` y mirar la esquina inferior.\n4) Elegir "Ahora no", recargar y navegar por la tienda.\n5) Ingresar con la misma cuenta en el segundo navegador.',
 		expectedResult:
 			'En `/checkout` y en la página de regreso de Mercado Pago no aparece ninguna invitación.\nEn `/` aparece la tarjeta "¿Primera vez en CoCo?" con "Tutorial rápido · 1 min", "Tutorial completo · 3 min" y "Ahora no".\nDespués de "Ahora no" no vuelve a aparecer, ni al recargar ni en el segundo navegador; elegir una versión en lugar de "Ahora no" abre el tutorial y también la cierra para siempre.',
+		isRegressionPath: false,
+	},
+	{
+		code: 146,
+		section: SECTION_M,
+		title: "Tablero de operación: estaciones y pendientes",
+		actor: "Admin",
+		feature: "Tablero de operación en `/admin`",
+		steps:
+			'Precondiciones: sesión Admin; base con `pnpm db:seed:test` recién corrido.\n1) Abrir `/admin`.\n2) Recorrer las estaciones en orden y anotar el contador de cada una.\n3) En una estación con más de cuatro pendientes, abrir "Ver n más en lista".\n4) En "En viaje", hacer click en "Ver todos".',
+		expectedResult:
+			'Bajo el saludo se lee el próximo cierre semanal y debajo el tablero con seis estaciones numeradas: Pagos, Cierre de la semana, Proveedor, En viaje, Fraccionamiento y Entrega.\nCada pendiente muestra el ícono de su entidad con el código, su estado, hace cuánto espera y un único botón relleno con el siguiente paso; el resto queda en el menú "Otras acciones".\nUna estación sin pendientes muestra "Nada pendiente". Los primeros cuatro pendientes se ven como tarjetas y el resto en una lista plegada.\n"Ver todos" abre `/admin/shipments` ya filtrado por envíos internos. Ya no existe la grilla "Accesos rápidos".',
+		isRegressionPath: false,
+	},
+	{
+		code: 147,
+		section: SECTION_M,
+		title: "Verificar una transferencia desde el tablero",
+		actor: "Admin",
+		feature: "Estación Pagos",
+		steps:
+			'Precondiciones: un pedido con "Pago externo" cuyo cliente ya informó la transferencia (ver #16).\n1) En `/admin`, estación "Pagos", ubicar el pedido y hacer click en "Verificar".\n2) En el diálogo, revisar pedido, cliente, monto y comprobante y confirmar la acreditación.\n3) Abrir el grupo "Esperando transferencia" de la misma estación.',
+		expectedResult:
+			'El diálogo es el mismo de `/admin/payments` y permite acreditar o rechazar.\nAl acreditar aparece "Transferencia acreditada", el pendiente sale de "Pagos" sin recargar y "Cierre de la semana" suma el pedido a los pagos sin agrupar.\n"Esperando transferencia" lista, plegados, los pagos externos que el cliente todavía no informó.',
+		isRegressionPath: false,
+	},
+	{
+		code: 148,
+		section: SECTION_M,
+		title: "Cierre de la semana desde el tablero",
+		actor: "Admin",
+		feature: "Estación Cierre de la semana",
+		steps:
+			'Precondiciones: al menos un pedido pago sin agrupar.\n1) En `/admin`, estación "Cierre de la semana", revisar los contadores y hacer click en "Nueva operación".\n2) Crear el borrador con la ventana sugerida; se abre la revisión.\n3) Cerrar la revisión sin ejecutar y mirar la estación.\n4) Hacer click en el siguiente paso del borrador y ejecutar la operación.',
+		expectedResult:
+			'La estación muestra pedidos e ítems pagos sin agrupar y los rollovers que se suman; si hay transferencias informadas antes del cierre sin verificar, lo avisa con un enlace a Pagos.\nCon un borrador creado, la estación lo muestra como pendiente con su siguiente paso en lugar de "Nueva operación".\nAl ejecutar, el borrador sale de la estación y las órdenes de proveedor nuevas aparecen en "Proveedor" sin recargar.',
+		isRegressionPath: false,
+	},
+	{
+		code: 149,
+		section: SECTION_M,
+		title: "Recorrido completo de una compra sin salir del tablero",
+		actor: "Admin",
+		feature: "Siguiente paso por estación",
+		steps:
+			'Precondiciones: una operación recién ejecutada (ver #148) con al menos una orden de proveedor.\n1) En "Proveedor": "Solicitar", después "Confirmar" y "Registrar despacho" sobre la misma orden.\n2) En "En viaje": "Despachar" y después "Recibir" el envío interno.\n3) En "Fraccionamiento": "Fraccionar" el paquete recibido.\n4) En "Entrega" → "Listos para salir": hacer click en "Armar envío" de un grupo y crear el envío.\n5) En "Envíos en curso": avanzar el envío hasta entregarlo; si es de punto de retiro, confirmar la entrega del paquete en "Esperando retiro".',
+		expectedResult:
+			'Cada comando abre el mismo diálogo que su pantalla dedicada, con sus campos, validaciones y "Qué va a pasar".\nTras confirmar, el pendiente cambia de estación sin recargar y el aviso nombra lo que sigue.\n"Armar envío" abre el diálogo con el modo de entrega, el punto de retiro y los paquetes del grupo ya elegidos. Un grupo "Sin elección" no ofrece el botón y explica por qué.\nAl terminar, el pedido queda entregado y ninguna estación lo muestra.',
+		isRegressionPath: false,
+	},
+	{
+		code: 150,
+		section: SECTION_M,
+		title: "Requiere atención: demora y remedio",
+		actor: "Admin",
+		feature: "Bloque Requiere atención",
+		steps:
+			'Precondiciones: un envío en viaje visible en el tablero.\n1) En su menú "Otras acciones", elegir "Marcar demorado" y escribir un motivo.\n2) Mirar el bloque "Requiere atención" arriba del tablero.\n3) Hacer click en "Recuperar" sobre ese envío.\n4) Abrir "No disponibles" en el menú "Otras acciones" de cualquier pendiente.',
+		expectedResult:
+			'El envío sale de su estación y aparece una sola vez en "Requiere atención", con el motivo escrito y "Recuperar" como botón naranja; sus paquetes no se repiten como filas aparte.\nAl recuperar vuelve a su estación con su siguiente paso normal.\nLas acciones de excepción se ven con contorno ámbar y las destructivas con contorno rojo; las no disponibles quedan plegadas con su motivo.',
+		isRegressionPath: false,
+	},
+	{
+		code: 151,
+		section: SECTION_M,
+		title: "Detalle en hoja lateral, progreso y relacionados",
+		actor: "Admin",
+		feature: "Detalle de registros y listas",
+		steps:
+			'Precondiciones: pendientes en "Proveedor" y "En viaje".\n1) En `/admin`, hacer click en el código de un envío pendiente.\n2) Revisar la hoja: progreso, "Siguiente paso", "Otras acciones" y "Relacionados".\n3) Hacer click en un paquete de "Relacionados".\n4) Abrir `/admin/shipments`, `/admin/packages`, `/admin/supplier-orders`, `/admin/operations` y `/admin/lots`; abrir un detalle en cada una.\n5) En `/admin/lots`, abrir un lote y usar su siguiente paso.',
+		expectedResult:
+			'El detalle se abre como hoja lateral sobre el tablero, sin navegar. Muestra un único botón relleno de siguiente paso; el resto está en "Otras acciones" y ya no hay una fila de botones al pie.\nAl elegir un relacionado, la hoja cambia al otro registro sin apilar otra hoja.\nLas cinco pantallas usan la misma estructura de detalle y sus listas tienen la columna "Siguiente paso"; el código de cada registro lleva el ícono de su entidad.\nEl siguiente paso de un lote lleva a su orden de proveedor.',
+		isRegressionPath: false,
+	},
+	{
+		code: 152,
+		section: SECTION_M,
+		title: "Tablero y diálogos en celular",
+		actor: "Admin",
+		feature: "Vista de 390 px",
+		steps:
+			'Precondiciones: navegador con ancho de 390 px (o un celular).\n1) Abrir `/admin` y recorrer las estaciones.\n2) Lanzar "Recibir" sobre un envío en viaje.\n3) Abrir el detalle de un pendiente desde su código.\n4) Abrir un formulario largo, por ejemplo "Armar envío".',
+		expectedResult:
+			'Las tarjetas y las filas se apilan en una columna con el botón de siguiente paso a todo el ancho; nada se desborda en horizontal.\nLos diálogos suben desde abajo a casi toda la pantalla; el cuerpo se desplaza y el pie con los botones queda siempre visible.\nEl detalle ocupa toda la pantalla y el progreso se resume en el paso actual con "Paso n de m".',
 		isRegressionPath: false,
 	},
 ];

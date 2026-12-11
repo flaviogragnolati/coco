@@ -21,6 +21,13 @@ import type { OutboundPackageGroup } from "./outbound-package-groups";
 import { OutboundPackagePicker } from "./outbound-package-picker";
 import { shipmentDisclosures } from "./shipment.effects";
 
+/** What a caller that already knows the group hands the dialog to start from. */
+export type ShipmentCreateEndUserInitial = {
+	deliveryMode: DeliveryMode;
+	pickupPointId: number | null;
+	packageIds: number[];
+};
+
 /**
  * Builds an end-user delivery from packed outbound packages. Depot pickup is
  * deliberately not offered: it is the absence of a shipment, confirmed straight
@@ -33,11 +40,13 @@ import { shipmentDisclosures } from "./shipment.effects";
  */
 export function ShipmentCreateEndUserDialog({
 	open,
+	initial,
 	isSubmitting,
 	onOpenChange,
 	onSubmit,
 }: {
 	open: boolean;
+	initial?: ShipmentCreateEndUserInitial;
 	isSubmitting?: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSubmit: (values: {
@@ -67,10 +76,10 @@ export function ShipmentCreateEndUserDialog({
 		setName("");
 		setInternalCode("");
 		setTrackingCode("");
-		setDeliveryMode("homeDelivery");
-		setPickupPointId(null);
-		setPackageIds([]);
-	}, [open]);
+		setDeliveryMode(initial?.deliveryMode ?? "homeDelivery");
+		setPickupPointId(initial?.pickupPointId ?? null);
+		setPackageIds(initial?.packageIds ?? []);
+	}, [open, initial]);
 
 	const prefill = (
 		delivery: { mode: DeliveryMode; pickupPointId: number | null } | null,

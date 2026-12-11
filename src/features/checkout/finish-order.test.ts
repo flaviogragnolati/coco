@@ -81,6 +81,7 @@ function liveOrder(overrides: Partial<CheckoutLiveOrder> = {}) {
 		delivery: { mode: "pickupPoint" as const, pickupPointId: 7 },
 		paymentMethodId: transfer.id,
 		provider: "external",
+		openCharge: null,
 		release: "release" as const,
 		...overrides,
 	};
@@ -211,10 +212,25 @@ describe("finishBlockers", () => {
 		]);
 		expect(finishBlockers(selection, { acceptedTerms: true })).toEqual([]);
 	});
+
+	it("asks to come back later while no terms are published", () => {
+		const selection = resolveFinishSelection(options(), {
+			...EMPTY_FINISH_DRAFT,
+			provider: "external",
+		});
+
+		expect(
+			finishBlockers(selection, { acceptedTerms: true, termsAvailable: false }),
+		).toEqual(["termsUnavailable"]);
+	});
 });
 
 describe("toConfirmInput", () => {
-	const ready = { acceptedTerms: true, expectedAmount: "450.00" };
+	const ready = {
+		acceptedTerms: true,
+		termsDocumentId: 7,
+		expectedAmount: "450.00",
+	};
 	const key = "00000000-0000-4000-8000-000000000001";
 
 	it("sends the address for home delivery", () => {
@@ -229,6 +245,7 @@ describe("toConfirmInput", () => {
 			delivery: { mode: "homeDelivery", shippingAddressId: 4 },
 			paymentMethodId: transfer.id,
 			acceptedTerms: true,
+			termsDocumentId: 7,
 			idempotencyKey: key,
 			expectedAmount: "450.00",
 		});

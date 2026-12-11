@@ -1,5 +1,4 @@
 import type { LucideIcon } from "lucide-react";
-
 import {
 	Card,
 	CardAction,
@@ -8,6 +7,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "~/components/ui/card";
+import { type Tone, toneClasses } from "~/components/ui/tone";
 import {
 	Tooltip,
 	TooltipContent,
@@ -32,12 +32,16 @@ export type CrudStatItem = {
 };
 
 /** Medallion tints follow the badge formula: soft surface + accent ink. */
+function medallion(tone: Tone) {
+	return cn(toneClasses[tone].soft, toneClasses[tone].icon);
+}
+
 const accentMedallionClass: Record<CrudStatAccent, string> = {
-	default: "bg-brand-soft text-brand-soft-foreground",
-	success: "bg-success/10 text-success dark:bg-success/20",
-	warning: "bg-warning/10 text-warning dark:bg-warning/20",
-	info: "bg-info/10 text-info dark:bg-info/20",
-	destructive: "bg-destructive/10 text-destructive dark:bg-destructive/20",
+	default: medallion("brand"),
+	success: medallion("success"),
+	warning: medallion("warning"),
+	info: medallion("info"),
+	destructive: medallion("destructive"),
 };
 
 export function CrudStatsCards({ stats }: { stats: CrudStatItem[] }) {

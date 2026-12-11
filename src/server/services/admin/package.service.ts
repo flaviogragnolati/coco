@@ -78,6 +78,7 @@ import {
 	getPackageStats,
 	listLatestPackageTrackingEvents,
 	listPackageCandidates,
+	listPackageSummariesWhere,
 	type PackageCommandRecord,
 	type PackageDetailRecord,
 	type PackageSummaryRecord,
@@ -181,6 +182,8 @@ function summarizePackage(
 	orders: OrderDelivery[] = [],
 ): PackageListItem & {
 	diagnostics: ReturnType<typeof calculatePackageDiagnostics>;
+	fractionableQuantity: string;
+	distinctCartCount: number;
 } {
 	const diagnostics = calculatePackageDiagnostics(record, {
 		...options,
@@ -194,6 +197,16 @@ function summarizePackage(
 			line.packageAllocations.map((allocation) => allocation.quantity),
 		),
 	);
+	const liveLines = record.packageLotItems.filter(
+		(line) => line.status !== "cancelled",
+	);
+	const fractionableQuantity = packageFractionableQuantity(
+		liveLines,
+		record.id,
+	).toString();
+	// Derived, never stored: the customer of an outbound package is whoever its
+	// allocations belong to (§2, "no `Package.cartId` column").
+	const distinctCartCount = packageCartIds(record).length;
 
 	return {
 		id: record.id,
@@ -213,9 +226,22 @@ function summarizePackage(
 		diagnosticMessages: diagnosticMessages(diagnostics),
 		order: toPackageOrder(orders),
 		orderCount: orders.length,
+		availableActions: packageAvailableActions({
+			status: record.status,
+			leg: record.leg,
+			shipmentStatus: record.shipment?.status ?? null,
+			liveLineCount: liveLines.length,
+			liveLineQuantity: sumDecimals(
+				liveLines.map((line) => line.quantity),
+			).toString(),
+			fractionableQuantity,
+			distinctCartCount,
+		}),
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
 		diagnostics,
+		fractionableQuantity,
+		distinctCartCount,
 	};
 }
 
@@ -230,41 +256,14 @@ async function toDetail(
 		record.id,
 	);
 
-	const liveLines = record.packageLotItems.filter(
-		(line) => line.status !== "cancelled",
-	);
-	// Derived, never stored: the customer of an outbound package is whoever its
-	// allocations belong to (§2, "no `Package.cartId` column").
-	const distinctCartIds = new Set(
-		liveLines.flatMap((line) =>
-			line.packageAllocations.map(
-				(allocation) => allocation.cartItemLotItem.cartItem.cart.id,
-			),
-		),
-	);
-	const fractionable = packageFractionableQuantity(liveLines, record.id);
-
 	return packageDetailSchema.parse({
 		...summary,
-		fractionableQuantity: fractionable.toString(),
-		distinctCartCount: distinctCartIds.size,
 		recoveryTarget:
 			record.status === "delayed"
 				? packageRecoveryTarget({
 						shipmentStatus: record.shipment?.status ?? null,
 					})
 				: null,
-		availableActions: packageAvailableActions({
-			status: record.status,
-			leg: record.leg,
-			shipmentStatus: record.shipment?.status ?? null,
-			liveLineCount: liveLines.length,
-			liveLineQuantity: sumDecimals(
-				liveLines.map((line) => line.quantity),
-			).toString(),
-			fractionableQuantity: fractionable.toString(),
-			distinctCartCount: distinctCartIds.size,
-		}),
 		packageLines: record.packageLotItems.map((line) => {
 			const allocationQuantity = sumDecimals(
 				line.packageAllocations.map((allocation) => allocation.quantity),
@@ -356,6 +355,33 @@ export async function list(input: PackageListInput, database: AdminDb) {
 	return packageListOutputSchema.parse(
 		resolveDiagnosticListPage(summarized, input, records.length),
 	);
+}
+
+/**
+ * The list items of every package matching `where`, built by the same summary
+ * the list uses so the operation board can never disagree with it.
+ */
+export async function listItemsWhere(
+	where: Prisma.PackageWhereInput,
+	database: AdminDb,
+	take: number,
+): Promise<PackageListItem[]> {
+	const records = await listPackageSummariesWhere(database, where, take);
+	const ordersOf = await loadPackageOrders(database, records);
+	const options: PackageDiagnosticsOptions = {
+		staleBefore: stalePackageThreshold(),
+	};
+
+	return records
+		.map((record) => summarizePackage(record, options, ordersOf(record)))
+		.map(
+			({
+				diagnostics: _diagnostics,
+				fractionableQuantity: _fractionableQuantity,
+				distinctCartCount: _distinctCartCount,
+				...item
+			}) => item,
+		);
 }
 
 export async function getById(id: number, database: AdminDb) {
@@ -999,10 +1025,10 @@ export async function fractionate(
  * `readyForShipment` because its `received` recorded the **inbound** arrival —
  * keeping it would claim an arrival at the customer that has not happened.
  *
- * Publishes **no domain event**. `package.cartItem.packaged` is keyed on
- * `(packageId, packageLotItemId, cartItemId)` and `registerDispatch` already
- * published exactly those values for this row, so a re-emit would be deduped into
- * silence. The audit log is the record; this is a decision, not an omission.
+ * Publishes `package.cartItem.packaged` for the outbound leg, so the customer
+ * sees "Listo para entregar" as after a fractionation. `registerDispatch`
+ * already used the plain key for these ids, so this one carries a leg suffix
+ * (QA #140); the audit log still records the decision.
  */
 export async function promote(
 	input: PackagePromoteInput,
@@ -1045,6 +1071,7 @@ export async function promote(
 		}
 
 		const before = await detailOf(tx, record.id, database);
+		const packageName = input.name ?? record.name;
 
 		await updatePackageLeg(tx, record.id, "outbound");
 		await attributePackageAllocationsToSource(tx, record.id);
@@ -1054,6 +1081,24 @@ export async function promote(
 		}
 
 		const after = await detailOf(tx, record.id, database);
+
+		await sideEffects.onPackagePromoted(
+			{ db: tx, actor, source: "package" },
+			{
+				packageId: record.id,
+				packageName,
+				packagedLines: liveLines.map((line) => ({
+					packageId: record.id,
+					packageLotItemId: line.id,
+					lotItemId: line.lotItemId,
+					allocations: line.packageAllocations.map((allocation) => ({
+						cartItemId: allocation.cartItemLotItem.cartItem.id,
+						cartId: allocation.cartItemLotItem.cartItem.cartId,
+						quantity: allocation.quantity.toString(),
+					})),
+				})),
+			},
+		);
 
 		await writeAdminAuditLog(tx, {
 			action: "package.promote",

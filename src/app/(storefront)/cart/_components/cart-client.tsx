@@ -8,6 +8,7 @@ import {
 	FinishOrderNoticePanel,
 } from "~/features/checkout/finish-order-panel";
 import { useCheckoutOptions } from "~/features/checkout/use-checkout-options";
+import type { WaitlistPrefill } from "~/features/waitlist/_components/waitlist-form";
 import { ClosingNotice } from "~/features/weekly-closing/closing-notice";
 import { useCartStore } from "~/store/cart-store";
 import { api } from "~/trpc/react";
@@ -19,9 +20,12 @@ const MERGE_BLOCKED_REASON =
 export function CartClient({
 	isAuthenticated,
 	userId,
+	viewer = null,
 }: {
 	isAuthenticated: boolean;
 	userId: string | null;
+	/** Prefills the trial stage sign-up. */
+	viewer?: WaitlistPrefill;
 }) {
 	const hasHydrated = useCartStore((state) => state.hasHydrated);
 	const mergeBlocked = useCartStore(
@@ -68,6 +72,7 @@ export function CartClient({
 			onLeaveCheckout={cartActions.leaveCheckout}
 			options={options}
 			userId={userId}
+			viewer={viewer}
 		/>
 	);
 
@@ -83,7 +88,7 @@ export function CartClient({
 			locked={locked}
 			lockedNotice={
 				liveOrder
-					? `Confirmaste el pedido ${liveOrder.code} y espera el pago. Para cambiar productos, volvé a editarlo.`
+					? `Confirmaste el pedido #${liveOrder.id} y espera el pago. Para cambiar productos, volvé a editarlo.`
 					: null
 			}
 			mergeBlocked={mergeBlocked}

@@ -42,7 +42,11 @@ test("an unreadable snapshot degrades to a neutral unit", () => {
 });
 
 test("a snapshot names the product it points at", () => {
-	expect(readSnapshotProduct(legacy)).toEqual({ id: 3, name: "Aceite" });
+	expect(readSnapshotProduct(legacy)).toEqual({
+		id: 3,
+		name: "Aceite",
+		brandName: null,
+	});
 });
 
 test.each([
@@ -51,11 +55,31 @@ test.each([
 	{ product: { id: 0, name: "Aceite" } },
 	{ product: { id: 2.5, name: "Aceite" } },
 ])("a snapshot without a usable product id reads as null: %j", (snapshot) => {
-	expect(readSnapshotProduct(snapshot)).toEqual({ id: null, name: "Aceite" });
+	expect(readSnapshotProduct(snapshot)).toEqual({
+		id: null,
+		name: "Aceite",
+		brandName: null,
+	});
 });
 
 test("a snapshot without a product name reads as a dash", () => {
-	expect(readSnapshotProduct(null)).toEqual({ id: null, name: "-" });
+	expect(readSnapshotProduct(null)).toEqual({
+		id: null,
+		name: "-",
+		brandName: null,
+	});
+});
+
+test("a snapshot names the brand the product had when it was taken", () => {
+	expect(
+		readSnapshotProduct({
+			product: { id: 122, name: "Aceite de oliva 500 ml", brandName: "LIV" },
+		}),
+	).toEqual({ id: 122, name: "Aceite de oliva 500 ml", brandName: "LIV" });
+	expect(
+		readSnapshotProduct({ product: { id: 122, name: "Aceite", brandName: "" } })
+			.brandName,
+	).toBeNull();
 });
 
 const frozenTerms = {

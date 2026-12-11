@@ -17,6 +17,7 @@ export const DEMO_SUPPLIER_NAMES = [
 
 /** Child before parent, so no `Restrict` foreign key blocks a delete. */
 export const TRANSACTIONAL_DELETE_ORDER = [
+	"Favorite",
 	"CartItemTrackingEvent",
 	"PackageAllocation",
 	"PackageLotItem",
@@ -68,6 +69,9 @@ export const KEPT_MODELS = [
 	"Channel",
 	"HomeOfferSettings",
 	"WeeklyClosingSettings",
+	"LegalDocument",
+	"TrialStageSettings",
+	"WaitlistEntry",
 	"AuditLog",
 	"DomainEventOutbox",
 	"QaTicket",

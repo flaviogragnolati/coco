@@ -22,7 +22,7 @@ import {
 	CrudLoadingState,
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
-import { RollOverResolveDialog } from "~/features/admin/crud/operation/roll-over-resolve-dialog";
+import { useRollOverCommands } from "~/features/admin/crud/operation/roll-over-commands";
 import {
 	rollOverStageOptions,
 	rollOverStatusOptions,
@@ -30,7 +30,6 @@ import {
 import { RollOverTable } from "~/features/admin/crud/roll-over/roll-over-table";
 import type { CrudSortDirection } from "~/shared/common/admin-crud/crud.types";
 import type {
-	RollOverListItem,
 	RollOverStage,
 	RollOverStatus,
 } from "~/shared/common/admin-crud/roll-over.types";
@@ -47,7 +46,10 @@ function positiveIntOrUndefined(value: string) {
 export function RollOversClient({
 	initialFilters = {},
 }: {
-	initialFilters?: { operationId?: string };
+	initialFilters?: {
+		operationId?: string;
+		status?: RollOverStatus | "all";
+	};
 }) {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
@@ -55,7 +57,9 @@ export function RollOversClient({
 	const [searchTerm, setSearchTerm] = useState("");
 	// Deliberately unset: a resolved roll over is terminal demand, and finding
 	// those is the reason this page exists.
-	const [status, setStatus] = useState<RollOverStatus | "all">("all");
+	const [status, setStatus] = useState<RollOverStatus | "all">(
+		initialFilters.status ?? "all",
+	);
 	const [stage, setStage] = useState<RollOverStage | "all">("all");
 	const [operationId, setOperationId] = useState(
 		() => initialFilters.operationId ?? "",
@@ -63,7 +67,7 @@ export function RollOversClient({
 	const [cartItemId, setCartItemId] = useState("");
 	const [createdFrom, setCreatedFrom] = useState("");
 	const [createdTo, setCreatedTo] = useState("");
-	const [resolving, setResolving] = useState<RollOverListItem | null>(null);
+	const commands = useRollOverCommands();
 
 	const updateFilter = <T,>(setter: (value: T) => void, value: T) => {
 		setter(value);
@@ -135,7 +139,12 @@ export function RollOversClient({
 			);
 		}
 
-		return <RollOverTable onResolve={setResolving} rollOvers={rollOvers} />;
+		return (
+			<RollOverTable
+				onResolve={(rollOver) => commands.resolve(rollOver.id, rollOver)}
+				rollOvers={rollOvers}
+			/>
+		);
 	};
 
 	const idFilters = [
@@ -300,21 +309,7 @@ export function RollOversClient({
 				{renderTable()}
 			</section>
 
-			<RollOverResolveDialog
-				onOpenChange={(open) => {
-					if (!open) setResolving(null);
-				}}
-				open={resolving !== null}
-				rollOver={
-					resolving
-						? {
-								id: resolving.id,
-								quantity: resolving.quantity,
-								cartItemCode: resolving.cartItem.code,
-							}
-						: undefined
-				}
-			/>
+			{commands.dialogs}
 		</CrudPageShell>
 	);
 }

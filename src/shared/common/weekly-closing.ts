@@ -153,7 +153,13 @@ export function orderJoinsNextClosing(input: {
 	schedule: WeeklyClosingSchedule;
 	stageKey: string | null;
 }) {
-	if (input.stageKey !== null && input.stageKey !== "submitted") return false;
+	if (
+		input.stageKey !== null &&
+		input.stageKey !== "submitted" &&
+		input.stageKey !== "awaitingClosing"
+	) {
+		return false;
+	}
 	const joins = getNextClosing(input.orderCreatedAt, input.schedule);
 	return (
 		joins.getTime() === getNextClosing(input.now, input.schedule).getTime()

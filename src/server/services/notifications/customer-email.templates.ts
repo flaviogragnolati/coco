@@ -1,12 +1,18 @@
 import { z } from "zod";
 import type { Prisma } from "~/prisma/client";
+import { weeklyClosingScheduleSchema } from "~/schemas/weekly-closing.schemas";
 import { formatQuantity } from "~/shared/common/commerce.helpers";
-import { formatDateTimeShort } from "~/shared/common/date.helpers";
+import { getNextClosing } from "~/shared/common/date.helpers";
 import { deliveryPreferenceLabelMap } from "~/shared/common/delivery-display";
+import { transferReference } from "~/shared/common/order-number";
 import {
 	readSnapshotProduct,
 	readSnapshotQuantityUnit,
 } from "~/shared/common/product-snapshot";
+import {
+	DEFAULT_WEEKLY_CLOSING,
+	formatClosingDate,
+} from "~/shared/common/weekly-closing";
 import type { PaymentNotice } from "./customer-email.data";
 import type { EmailConfig } from "./email-config";
 import {
@@ -23,6 +29,24 @@ const noticeSchema = z.intersection(
 	z.union([paymentNoticeSchema, logisticsNoticeSchema]),
 );
 
+const EXTERNAL_REJECTED = "external_rejected";
+
+/** The closing is copy here too: an unreadable row falls back to the default. */
+async function readClosingSchedule(tx: Prisma.TransactionClient) {
+	const settings = await tx.weeklyClosingSettings.findUnique({
+		where: { id: 1 },
+		select: {
+			closingWeekday: true,
+			closingHour: true,
+			closingMinute: true,
+			deliveryDaysMin: true,
+			deliveryDaysMax: true,
+		},
+	});
+	const parsed = weeklyClosingScheduleSchema.safeParse(settings);
+	return parsed.success ? parsed.data : DEFAULT_WEEKLY_CLOSING;
+}
+
 async function renderPayment(
 	tx: Prisma.TransactionClient,
 	orderId: number,
@@ -31,7 +55,6 @@ async function renderPayment(
 	const order = await tx.userOrder.findUniqueOrThrow({
 		where: { id: orderId },
 		select: {
-			code: true,
 			cartId: true,
 			userId: true,
 			status: true,
@@ -48,8 +71,9 @@ async function renderPayment(
 					provider: true,
 					amount: true,
 					currency: true,
-					expiresAt: true,
 					declaredReceiptAt: true,
+					failureCode: true,
+					failureMessage: true,
 				},
 			},
 		},
@@ -82,7 +106,7 @@ async function renderPayment(
 			lines.push(
 				`Entrega: ${deliveryPreferenceLabelMap[order.deliveryPreference]}.`,
 			);
-		return { title: `Confirmamos tu pedido ${order.code}`, lines };
+		return { title: `Confirmamos tu pedido #${orderId}`, lines };
 	}
 	if (
 		!["pending", "failed"].includes(order.status) ||
@@ -119,8 +143,19 @@ async function renderPayment(
 			});
 			if (replacement) return null;
 		}
+		// A rejected transfer carries the sentence the admin picked for the
+		// customer; a provider's failure text is never shown.
+		if (attempt.failureCode === EXTERNAL_REJECTED && attempt.failureMessage) {
+			return {
+				title: `No pudimos verificar la transferencia de tu pedido #${orderId}`,
+				lines: [
+					attempt.failureMessage,
+					"Tu pedido sigue esperando el pago. En Mis pedidos podés informar otra transferencia o pagar con Mercado Pago.",
+				],
+			};
+		}
 		return {
-			title: `Se rechazó el pago de tu pedido ${order.code}`,
+			title: `Se rechazó el pago de tu pedido #${orderId}`,
 			lines: [`Medio de pago: ${method}.`, "Revisá el estado en Mis pedidos."],
 		};
 	}
@@ -128,16 +163,16 @@ async function renderPayment(
 		order.status !== "pending" ||
 		attempt.provider !== "external" ||
 		attempt.status !== "pending" ||
-		attempt.declaredReceiptAt ||
-		!attempt.expiresAt ||
-		attempt.expiresAt.getTime() <= Date.now()
+		attempt.declaredReceiptAt
 	)
 		return null;
+	const nextClosing = getNextClosing(new Date(), await readClosingSchedule(tx));
 	return {
-		title: `Tu pedido ${order.code} está pendiente de transferencia`,
+		title: `Tu pedido #${orderId} está pendiente de transferencia`,
 		lines: [
 			`Importe a transferir: ${amount}.`,
-			`Vence el ${formatDateTimeShort(attempt.expiresAt)} (hora argentina).`,
+			`Poné ${transferReference(orderId)} en el concepto de la transferencia.`,
+			`Para que tu pedido entre en la compra de esta semana, transferí antes del ${formatClosingDate(nextClosing)} (hora argentina).`,
 			"En Mis pedidos podés consultar los datos bancarios y declarar el comprobante.",
 		],
 	};

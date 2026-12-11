@@ -13,18 +13,42 @@ import {
 	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
+	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarRail,
 } from "~/components/ui/sidebar";
 import { UserMenu } from "~/components/user-menu";
 import type { AuthUser } from "~/server/auth/auth.utils";
+import { api } from "~/trpc/react";
 import { adminHome, adminNavGroups, findAdminNavItem } from "./admin-nav";
 
 // The shared menu button paints hover and active alike; the admin chrome marks
 // the active entry with the amber `--sidebar-primary` instead.
 const activeItemClassName =
 	"data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground";
+
+/**
+ * Transfers a customer reported and nobody checked yet. Read on the client,
+ * after the menu renders, and refreshed once a minute at most.
+ */
+function DeclaredTransfersBadge() {
+	const summary = api.admin.payment.getDeclaredTransfersSummary.useQuery(
+		undefined,
+		{ staleTime: 60_000, refetchInterval: 60_000 },
+	);
+	const count = summary.data?.count ?? 0;
+	if (count === 0) return null;
+
+	return (
+		<SidebarMenuBadge className="font-semibold">
+			{count}
+			<span className="sr-only">
+				{count === 1 ? " transferencia" : " transferencias"} por verificar
+			</span>
+		</SidebarMenuBadge>
+	);
+}
 
 export function AdminSidebar({ user }: { user: AuthUser }) {
 	const pathname = usePathname();
@@ -97,6 +121,9 @@ export function AdminSidebar({ user }: { user: AuthUser }) {
 													<span>{item.title}</span>
 												</Link>
 											</SidebarMenuButton>
+											{item.counter === "declaredTransfers" ? (
+												<DeclaredTransfersBadge />
+											) : null}
 										</SidebarMenuItem>
 									);
 								})}

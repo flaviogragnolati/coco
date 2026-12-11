@@ -39,10 +39,12 @@ export const trackingEventSources = [
 
 export const userTrackingStageKeys = [
 	"submitted",
-	"preparation",
+	"awaitingClosing",
 	"supplier",
-	"packaging",
+	"carrier",
 	"shipping",
+	"preparing",
+	"ready",
 	"delivery",
 ] as const;
 
@@ -116,46 +118,118 @@ export const userTrackingStageDefinitions: Array<{
 		description: "Recibimos tu pago y tu pedido quedó confirmado.",
 	},
 	{
-		key: "preparation",
-		label: "Preparación",
-		description: "Juntamos tu pedido con los de otros vecinos.",
+		key: "awaitingClosing",
+		label: "Esperando el cierre",
+		description: "Tu pedido espera el cierre semanal para entrar en la compra.",
 	},
 	{
 		key: "supplier",
-		label: "Compra al proveedor",
-		description: "Le compramos al proveedor la cantidad de todos juntos.",
+		label: "Confirmación del proveedor",
+		description: "Le compramos al proveedor y esperamos que confirme.",
 	},
 	{
-		key: "packaging",
-		label: "Empaque",
-		description: "Se arma el paquete con tus productos, listo para viajar.",
+		key: "carrier",
+		label: "En manos del transporte",
+		description: "El proveedor entregó la mercadería al camión.",
 	},
 	{
 		key: "shipping",
 		label: "En viaje",
-		description: "Tu pedido viaja hasta Ushuaia.",
+		description: "Tu pedido viaja de Buenos Aires a Ushuaia.",
+	},
+	{
+		key: "preparing",
+		label: "Preparando tu pedido",
+		description: "Llegó a Ushuaia y lo estamos armando.",
+	},
+	{
+		key: "ready",
+		label: "Listo para entregar",
+		description: "Tu pedido está armado para la entrega que elegiste.",
 	},
 	{
 		key: "delivery",
-		label: "Entrega",
+		label: "Entregado",
 		description: "Recibiste tu pedido.",
 	},
 ];
 
+/**
+ * The stage an event reaches, when it reaches one. A payment reaches
+ * "Esperando el cierre" straight away: "Pedido confirmado" is done the moment
+ * it is reached. `packaged` depends on the leg: see `userTrackingStageForEvent`.
+ */
 export const userTrackingStageByEventType: Partial<
 	Record<TrackingEventType, UserTrackingStageKey>
 > = {
-	submittedToOrder: "submitted",
-	includedInOperation: "preparation",
-	allocatedToLotItem: "preparation",
+	submittedToOrder: "awaitingClosing",
+	includedInOperation: "supplier",
+	allocatedToLotItem: "supplier",
 	includedInSupplierOrder: "supplier",
 	supplierConfirmed: "supplier",
-	packaged: "packaging",
+	packaged: "carrier",
 	movedInInternalShipment: "shipping",
-	receivedAtWarehouse: "shipping",
-	movedInEndUserShipment: "shipping",
+	receivedAtWarehouse: "preparing",
+	movedInEndUserShipment: "ready",
 	delivered: "delivery",
 };
+
+/**
+ * Whether a `packaged` event belongs to the outbound leg: a fractionation or a
+ * promotion packing the customer's own box in Ushuaia, not the supplier's
+ * dispatch. Events carry `leg` since QA #140; older ones are told apart by
+ * their producer's metadata, the dispatch registration naming its shipment.
+ */
+export function isOutboundPackagedEvent(metadata: unknown) {
+	if (typeof metadata !== "object" || metadata === null) return false;
+	const { leg, shipmentId, packageId } = metadata as Record<string, unknown>;
+	if (leg === "outbound") return true;
+	if (leg === "inbound") return false;
+	return shipmentId === undefined && packageId !== undefined;
+}
+
+export function userTrackingStageForEvent(
+	eventType: TrackingEventType,
+	metadata: unknown,
+): UserTrackingStageKey | undefined {
+	if (eventType === "packaged" && isOutboundPackagedEvent(metadata)) {
+		return "ready";
+	}
+	return userTrackingStageByEventType[eventType];
+}
+
+/**
+ * The latest event behind each stage an item reached, read in chronological
+ * order, and the stage it is at: the furthest one reached. The payment that
+ * reaches "Esperando el cierre" is also what confirmed the order.
+ */
+export function foldUserTrackingStages<
+	T extends { eventType: string; metadata: unknown },
+>(records: readonly T[]) {
+	const latest = new Map<UserTrackingStageKey, T>();
+	for (const record of records) {
+		const stageKey = userTrackingStageForEvent(
+			record.eventType as TrackingEventType,
+			record.metadata,
+		);
+		if (stageKey) latest.set(stageKey, record);
+	}
+	const awaitingClosing = latest.get("awaitingClosing");
+	if (awaitingClosing && !latest.has("submitted")) {
+		latest.set("submitted", awaitingClosing);
+	}
+	const currentIndex = Math.max(
+		-1,
+		...Array.from(latest.keys()).map((key) =>
+			userTrackingStageKeys.indexOf(key),
+		),
+	);
+	return {
+		latest,
+		currentIndex,
+		current: currentIndex >= 0 ? userTrackingStageKeys[currentIndex] : null,
+	};
+}
 
 export const userTrackingNoticeKindByEventType: Partial<
 	Record<TrackingEventType, UserTrackingNoticeKind>

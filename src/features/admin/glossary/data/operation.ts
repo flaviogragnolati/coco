@@ -47,6 +47,17 @@ export const operationGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/operations",
 	},
 	{
+		slug: "concepto-ejecucion-de-la-operacion",
+		kind: "concept",
+		section: "operation",
+		label: "Ejecución de la operación",
+		term: "Operation execution",
+		definition:
+			"El paso que convierte un borrador de operación ya revisado en lotes, líneas de lote, órdenes de proveedor y asignaciones de demanda. Es la única forma en que nace un lote: los lotes no tienen comandos propios. En la interfaz es «Ejecutar».",
+		aliases: ["Consolidar el lote", "Cerrar el lote", "Armar el lote"],
+		href: "/admin/operations",
+	},
+	{
 		slug: "concepto-omision",
 		kind: "concept",
 		section: "operation",

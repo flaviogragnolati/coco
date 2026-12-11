@@ -94,7 +94,7 @@ Every unit of paid demand is, at all times, in exactly one active place — unal
 
 Mutable reference data is not trusted to preserve history.
 
-- `UserOrder.billingAddressSnapshot`, `UserOrder.shippingAddressSnapshot` (nullable), `UserOrder.termsSnapshot` + `acceptedTermsAt`
+- `UserOrder.billingAddressSnapshot`, `UserOrder.shippingAddressSnapshot` (nullable), `UserOrder.termsSnapshot` + `acceptedTermsAt` + `termsDocumentId`
 - `UserOrderItem.productSnapshot`, `UserOrderItem.priceSnapshot` (required)
 - `CartItem.productSnapshot` (required); its `product` carries `unit`, `presentationContainer` and `presentationSize`, and checkout writes the product's current presentation into the order item's copy. Snapshots older than the presentation lack both fields and display the unit
 - `Shipment.destinationAddressSnapshot`, `Shipment.destinationContactSnapshot` (nullable)
@@ -140,7 +140,7 @@ Operations no longer execute on creation. A draft is created with its parameters
 
 | Model | Role | Key relationships | Notes |
 | --- | --- | --- | --- |
-| `User` | Core user identity | Has many `Session`, `Account`, `Cart`, `UserOrder`, `PaymentMethod`, `Address`, `AuditLog`, `CartItemTrackingEvent` | Also carries `role` (`user \| admin \| superadmin`), `active`, `deleted` |
+| `User` | Core user identity | Has many `Session`, `Account`, `Cart`, `UserOrder`, `PaymentMethod`, `Address`, `AuditLog`, `CartItemTrackingEvent`, `Favorite` | Also carries `role` (`user \| admin \| superadmin`), `active`, `deleted` |
 | `Session` | Auth session | Belongs to `User` | Dependent auth data, safe to cascade |
 | `Account` | Linked identity provider account | Belongs to `User` | Provider credentials and refresh data |
 | `Verification` | Verification token/value records | Standalone | Auth support model |
@@ -150,6 +150,7 @@ Operations no longer execute on creation. A draft is created with its parameters
 | Model | Role | Key relationships | Notes |
 | --- | --- | --- | --- |
 | `Address` | User address book entry | Belongs to `User` | Never used directly as immutable order history; always snapshotted |
+| `Favorite` | *Favorite*: a product a customer saved for the weekly purchase | Belongs to `User` and `Product`, both `Cascade` | Unique per (`userId`, `productId`), so saving twice keeps one row. Kept while the product has no current terms: "Mis favoritos" (`/favorites`) shows it dimmed. Not read by ordering, payment or operations |
 | `PaymentMethod` | Saved payment method | Belongs to `User`; referenced by `UserTransaction` | Historical payments remain attached even if method is later disabled |
 | `PaymentProviderConfig` | Payment provider configuration | Standalone | One row per provider, keyed by the unique `provider` string, with `enabled` gating whether checkout offers it. `mercadopago` holds its mode (`sandbox \| production`) and credentials context (ADR 0001); `external` holds the bank-transfer data customers are shown — holder, bank, CBU, alias, tax id, instructions, `expiresInHours` — in `settings`, and leaves `mode` at its default because an external payment has no sandbox (ADR 0010) |
 | `PaymentProviderEvent` | Inbound payment provider notification | Standalone (references by value) | Webhook ingestion record with status `received \| processed \| failed \| ignored \| rejected`; reconciliation input (ADR 0001) |
@@ -199,7 +200,8 @@ The discount is an attribute of the terms row, not a promotion entity (ADR 0008)
 | --- | --- | --- | --- |
 | `Cart` | Editable request container | Belongs to `User`; has many `CartItem`; can originate many `UserOrder` | Cart lifecycle stops at request submission |
 | `CartItem` | Requested product line | Belongs to `Cart` and one `ProductClientTerms`; has many allocations, tracking events, roll overs, and `UserOrderItem` records | The root traceability record for a customer request line; keeps the initial product snapshot |
-| `UserOrder` | Commercial order record | Belongs to `User` and `Cart`; optional `PickupPoint`; has many `UserOrderItem` and `UserTransaction` | Holds address and terms snapshots and the customer's *Delivery preference* (below); closure is derived (ADR 0002) |
+| `UserOrder` | Commercial order record | Belongs to `User` and `Cart`; optional `PickupPoint`; optional `LegalDocument` (`termsDocumentId`, `Restrict`); has many `UserOrderItem` and `UserTransaction` | Holds address and terms snapshots and the customer's *Delivery preference* (below); closure is derived (ADR 0002). `termsSnapshot` keeps the accepted text already resolved, with `documentId` and `version`; orders confirmed before WP5 have a null `termsDocumentId` |
+| `LegalDocument` | *Legal document*: one numbered version of a legal text | Optional `User` author (`createdById`, `SetNull`); referenced by `UserOrder.termsDocumentId` | Unique per (`kind`, `version`); a partial unique index (`legal_document_one_active_per_kind`, raw SQL) keeps at most one `active` row per `kind`. `publishedAt` null means draft; a published row is never edited. The body is Markdown with the placeholders `{cierre}`, `{plazo_entrega}` and `{descuento_transferencia}` (ADR 0009). Only `terms` is in use, at `/terminos` and checkout; the migration publishes version 1 |
 | `UserOrderItem` | Commercial order line | Belongs to `UserOrder`; must reference `sourceCartItem` | Manual order lines are out of scope |
 | `UserTransaction` | Customer payment record | Belongs to `UserOrder` and `PaymentMethod` | Payment lifecycle is separate from fulfillment lifecycle; carries gateway request/response snapshots and, for external payments, the declared-receipt columns below (ADR 0010) |
 
@@ -283,6 +285,8 @@ The `user_order_delivery_preference_check` constraint keeps them consistent: all
 | Model | Role | Key relationships | Notes |
 | --- | --- | --- | --- |
 | `SupplierApplication` | A *Supplier application*: the request a prospective supplier sends from the public `/proveedores` page | Optional `contactedBy` (`User`, `SetNull`); no relation to `Supplier` | Created by the public `supplierApplication.submit` procedure only. Requires a non-blank `email` or `phone` (zod in `src/schemas/supplier-application.schemas.ts` and the `supplier_application_contact_check` constraint); text lengths are capped and a honeypot field silently drops bot submissions. `ipHash` holds an HMAC-SHA256 of the sender IP (first `x-forwarded-for` entry, else `x-real-ip`) under a key derived from `BETTER_AUTH_SECRET`, never the IP itself; the submit refuses with `TOO_MANY_REQUESTS` when that hash already has 3 applications in the last hour, using the `(ipHash, createdAt)` index. Count and insert are not atomic, so concurrent submits may overshoot by a row or two. A request with no IP, or no secret configured, stores `ipHash` null and is not limited; a honeypot submission is neither stored nor counted. Rotating the secret restarts every window. Its only state is `contactedAt`: null means pending. The admin list returns at most 200 rows, pending first. `admin.supplierApplication.markContacted` sets `contactedAt` and `contactedById` once, conditioned on `contactedAt IS NULL`, and writes an admin audit entry holding only the contact state, never the sender's personal data. No soft delete and no email is sent. Becoming a `Supplier` is a manual admin step; nothing links the two |
+| `WaitlistEntry` | *Waitlist entry*: someone who signed up for the trial stage | Optional `enabledBy` (`User`, `SetNull`); no relation to `User` by email | Created by the public `waitlist.join` (no account needed) or by an admin from `/admin/waitlist`. `email` is unique and stored lowercased (zod and the `waitlist_entry_email_lowercase` CHECK). A repeated email or a filled honeypot answers like a new sign-up and stores nothing; `ipHash` works like `SupplierApplication`'s, with its own key purpose and a limit of 5 per hour. `enabledAt` set is *Purchase enablement*: whoever signs in with that email may confirm orders while the trial stage is on. The audit log keeps only the enablement, never the name, email or phone |
+| `TrialStageSettings` | *Trial stage* singleton | None | One row, `id = 1`, created on the first save from `/admin/waitlist` (superadmin only); a missing row reads as off. While `enabled`, `checkout.confirmAndPay` refuses with `FORBIDDEN` before creating anything unless the user is an admin or their email has an enabled `WaitlistEntry`; the storefront shows the sign-up window. The migration inserts nothing, so the stage ships off |
 
 ### Relationship chain that matters most
 

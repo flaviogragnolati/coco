@@ -144,6 +144,71 @@ export const crosscuttingGlossaryEntries: GlossaryEntry[] = [
 		aliases: ["Popup de bienvenida"],
 	},
 
+	{
+		slug: "concepto-tablero-de-operacion",
+		kind: "concept",
+		section: "crosscutting",
+		label: "Tablero de operación",
+		term: "Operation board",
+		definition:
+			"La pantalla de inicio del admin: cada registro del flujo de fulfillment que espera una acción, agrupado por estación en el orden del proceso y con su siguiente paso. Es una vista calculada de los registros vivos y los mapas de transición; no guarda nada propio.",
+		aliases: ["Dashboard", "Flujo", "Kanban", "Panel de control"],
+		href: "/admin",
+	},
+	{
+		slug: "concepto-estacion",
+		kind: "concept",
+		section: "crosscutting",
+		label: "Estación",
+		term: "Station",
+		definition:
+			"Una división fija del tablero de operación: un lugar del proceso donde actúa un admin. Son seis, en orden — «Pagos», «Cierre de la semana», «Proveedor», «En viaje», «Fraccionamiento» y «Entrega» — y un registro está en una de ellas o en «Requiere atención», nunca en dos. No es una etapa del recorrido, que describe lo que el cliente lee sobre un ítem.",
+		aliases: ["Etapa", "Paso", "Columna", "Fase"],
+		href: "/admin",
+	},
+	{
+		slug: "concepto-pendiente",
+		kind: "concept",
+		section: "crosscutting",
+		label: "Pendiente",
+		term: "Pending item",
+		definition:
+			"Un registro que aparece en una estación porque hay un comando disponible sobre él en este momento. Sale de la estación cuando ese comando se ejecuta, sin que nadie lo marque como hecho.",
+		aliases: ["Tarea", "Ticket", "To-do"],
+		href: "/admin",
+	},
+	{
+		slug: "concepto-siguiente-paso",
+		kind: "concept",
+		section: "crosscutting",
+		label: "Siguiente paso",
+		term: "Next step",
+		definition:
+			"El único comando del camino normal que se destaca para un registro, en el tablero de operación, en las listas y en su detalle, elegido entre sus acciones disponibles por una prioridad declarada. Los demás comandos siguen al alcance como «Otras acciones».",
+		aliases: ["Acción principal", "CTA", "Acción sugerida"],
+	},
+	{
+		slug: "concepto-requiere-atencion",
+		kind: "concept",
+		section: "crosscutting",
+		label: "Requiere atención",
+		term: "Attention block",
+		definition:
+			"La parte del tablero de operación para los registros que salieron del camino normal y necesitan una decisión: envíos y paquetes demorados o fallidos, operaciones fallidas, rollovers abiertos que las últimas operaciones no tomaron y cualquier diagnóstico operativo crítico. Las advertencias y los rollovers recientes quedan afuera.",
+		aliases: ["Excepciones", "Alertas", "Incidencias"],
+		href: "/admin",
+	},
+	{
+		slug: "concepto-familia-de-accion",
+		kind: "concept",
+		section: "crosscutting",
+		label: "Familia de acción",
+		term: "Action family",
+		definition:
+			"La clase de presentación de un comando, fija por comando y mostrada igual en todo el admin con su ícono y su estilo de botón. Son cinco: avanzar (mueve el registro por el camino normal), remediar (devuelve al camino un registro que salió), excepción (lo saca del camino), destructiva (cancela o da de baja) y neutra (reorganiza sin cambiar de etapa). Es solo presentación: la disponibilidad y el siguiente paso salen de los mapas de transición.",
+		aliases: ["Tipo de acción", "Categoría", "Severidad"],
+	},
+
 	// --- Entidades -----------------------------------------------------------
 	{
 		slug: "entidad-log-de-auditoria",

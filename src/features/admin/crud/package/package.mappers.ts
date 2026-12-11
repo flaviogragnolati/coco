@@ -1,3 +1,14 @@
+import {
+	ArrowUpIcon,
+	CheckCheckIcon,
+	CircleXIcon,
+	ClockIcon,
+	ScissorsIcon,
+	SplitIcon,
+	Trash2Icon,
+	Undo2Icon,
+} from "lucide-react";
+import type { CommandPresentation } from "~/features/admin/crud/_lib/command-presentation";
 import type {
 	PackageCommandKey,
 	PackageLeg,
@@ -123,4 +134,18 @@ export const packageActionLabelMap: Record<PackageCommandKey, string> = {
 	markDelayed: "Marcar demorado",
 	markFailed: "Marcar fallido",
 	writeOff: "Dar de baja",
+};
+
+export const packageActionPresentation: Record<
+	PackageCommandKey,
+	CommandPresentation
+> = {
+	fractionate: { icon: ScissorsIcon, family: "advance" },
+	promote: { icon: ArrowUpIcon, family: "neutral" },
+	split: { icon: SplitIcon, family: "neutral" },
+	confirmDelivery: { icon: CheckCheckIcon, family: "advance" },
+	recover: { icon: Undo2Icon, family: "remedy" },
+	markDelayed: { icon: ClockIcon, family: "exception" },
+	markFailed: { icon: CircleXIcon, family: "exception" },
+	writeOff: { icon: Trash2Icon, family: "destructive" },
 };

@@ -15,21 +15,29 @@ const stageHeadlines: Record<UserTrackingStageKey, OrderHeadline> = {
 		title: "Tu pedido está confirmado",
 		text: "Cuando cierre la semana, lo juntamos con los pedidos de otros vecinos y compramos todo junto.",
 	},
-	preparation: {
-		title: "Estamos preparando la compra",
-		text: "Juntamos tu pedido con los de otros vecinos para hacer una sola compra.",
+	awaitingClosing: {
+		title: "Tu pedido espera el cierre",
+		text: "Cuando cierre la semana, lo juntamos con los pedidos de otros vecinos y compramos todo junto.",
 	},
 	supplier: {
 		title: "Le estamos comprando al proveedor",
 		text: "Hacemos una sola compra con la cantidad de todos juntos.",
 	},
-	packaging: {
-		title: "Estamos armando tu paquete",
-		text: "Se arma el paquete con tus productos, listo para viajar.",
+	carrier: {
+		title: "Tu pedido está en manos del transporte",
+		text: "El proveedor entregó la mercadería al camión que la trae a Ushuaia.",
 	},
 	shipping: {
 		title: "Tu pedido está viajando a Ushuaia",
 		text: "Te avisamos acá cuando llegue.",
+	},
+	preparing: {
+		title: "Estamos armando tu pedido",
+		text: "Llegó a Ushuaia y lo preparamos para la entrega.",
+	},
+	ready: {
+		title: "Tu pedido está listo para entregar",
+		text: "Abajo ves cómo te llega.",
 	},
 	delivery: {
 		title: "Tu pedido llegó",
@@ -41,6 +49,8 @@ export function orderHeadline(input: {
 	status: CustomerOrderStatusKey;
 	/** Provider of the attempt the order shows; null before the first one. */
 	provider: string | null;
+	/** That attempt failed, e.g. a transfer the admin could not verify. */
+	attemptFailed?: boolean;
 	/** Products at different stages: the order arrives in parts. */
 	split: boolean;
 	/** Stage the order's track is at; null before the first one. */
@@ -50,6 +60,12 @@ export function orderHeadline(input: {
 
 	switch (input.status) {
 		case "awaitingPayment":
+			if (transfer && input.attemptFailed) {
+				return {
+					title: "No pudimos verificar tu transferencia",
+					text: "Tu pedido sigue guardado. Abajo ves el motivo y cómo seguir.",
+				};
+			}
 			return transfer
 				? {
 						title: "Falta tu transferencia",
