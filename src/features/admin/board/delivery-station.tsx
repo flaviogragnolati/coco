@@ -116,7 +116,9 @@ export function DeliveryStation({
 					<BoardGroupTitle count={total(delivery.ready)}>
 						Listos para salir
 					</BoardGroupTitle>
-					{deliveryGroups(delivery.ready.items, now).map((group) => (
+					{deliveryGroups(delivery.ready.items, now, {
+						truncated: delivery.ready.overflow > 0,
+					}).map((group) => (
 						<ReadyGroup
 							group={group}
 							key={group.key}

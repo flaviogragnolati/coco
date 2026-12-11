@@ -331,7 +331,7 @@ export async function listSupplierOrderCandidates(
 	});
 }
 
-/** Every supplier order matching `where`, oldest first: what the operation board reads. */
+/** Every supplier order matching `where`, oldest first. */
 export async function listSupplierOrderSummariesWhere(
 	db: AdminDbClient,
 	where: Prisma.SupplierOrderWhereInput,

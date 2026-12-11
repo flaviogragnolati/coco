@@ -28,6 +28,7 @@ type OnNextStep = (pkg: PackageListItem, key: PackageCommandKey) => void;
 
 const packageColumns = (
 	onNextStep: OnNextStep,
+	onOpen: (pkg: PackageListItem) => void,
 ): CrudColumn<PackageListItem>[] => [
 	{
 		key: "package",
@@ -35,7 +36,12 @@ const packageColumns = (
 		className: "min-w-44",
 		cell: (pkg) => (
 			<div className="flex flex-col gap-1">
-				<EntityRef code={pkg.name} entity="package" />
+				<EntityRef
+					code={pkg.name}
+					entity="package"
+					id={pkg.id}
+					onOpen={() => onOpen(pkg)}
+				/>
 				<IdTooltip id={pkg.id} label="Paquete" />
 				{pkg.trackingCode ? (
 					<span className="text-muted-foreground text-xs">
@@ -146,7 +152,7 @@ export function PackageTable({
 }) {
 	return (
 		<CrudTable
-			columns={packageColumns(onNextStep)}
+			columns={packageColumns(onNextStep, onSelect)}
 			getRowAriaLabel={(pkg) => `Ver paquete ${pkg.name}`}
 			getRowKey={(pkg) => pkg.id}
 			items={packages}

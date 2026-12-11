@@ -44,6 +44,7 @@ import {
 	DetailSection,
 	DetailSectionTitle,
 } from "~/features/admin/crud/_components/crud-detail";
+import { NextStepButton } from "~/features/admin/crud/_components/crud-next-step";
 import { CrudPageShell } from "~/features/admin/crud/_components/crud-page-shell";
 import { CrudSortToggle } from "~/features/admin/crud/_components/crud-sort-toggle";
 import {
@@ -55,6 +56,11 @@ import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-car
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
 import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
+import {
+	paymentActionLabelMap,
+	paymentActionPresentation,
+	presentAction,
+} from "~/features/admin/crud/_lib/command-presentation";
 import { sortByDate } from "~/features/admin/crud/_lib/crud-list-sort";
 import {
 	formatAttemptRefs,
@@ -243,9 +249,19 @@ function AttemptDetail({
 				{isExternal ? (
 					attempt.status === "pending" ? (
 						<div>
-							<Button onClick={() => onVerify(attempt)} type="button">
-								Verificar transferencia
-							</Button>
+							<NextStepButton
+								action={presentAction(
+									{
+										action: attempt.declaredReceiptReference
+											? "verify"
+											: "settle",
+										enabled: true,
+									},
+									paymentActionLabelMap,
+									paymentActionPresentation,
+								)}
+								onRun={() => onVerify(attempt)}
+							/>
 						</div>
 					) : (
 						<p className="text-muted-foreground text-xs">

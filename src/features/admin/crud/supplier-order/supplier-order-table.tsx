@@ -23,14 +23,21 @@ import {
 	supplierOrderStatusConfig,
 } from "./supplier-order.mappers";
 
-const supplierOrderColumns: CrudColumn<SupplierOrderListItem>[] = [
+const supplierOrderColumns = (
+	onOpen: (order: SupplierOrderListItem) => void,
+): CrudColumn<SupplierOrderListItem>[] => [
 	{
 		key: "order",
 		header: "Orden",
 		className: "min-w-44",
 		cell: (order) => (
 			<div className="flex flex-col gap-1">
-				<EntityRef code={order.code} entity="supplierOrder" />
+				<EntityRef
+					code={order.code}
+					entity="supplierOrder"
+					id={order.id}
+					onOpen={() => onOpen(order)}
+				/>
 				<IdTooltip id={order.id} label="Orden de proveedor" />
 				{order.externalReference ? (
 					<span className="text-muted-foreground text-xs">
@@ -173,7 +180,7 @@ export function SupplierOrderTable({
 }) {
 	return (
 		<CrudTable
-			columns={[...supplierOrderColumns, nextStepColumn(onNextStep)]}
+			columns={[...supplierOrderColumns(onSelect), nextStepColumn(onNextStep)]}
 			getRowAriaLabel={(order) => `Ver orden de proveedor ${order.code}`}
 			getRowKey={(order) => order.id}
 			items={supplierOrders}

@@ -408,7 +408,7 @@ export async function listOperationCandidates(
 	});
 }
 
-/** Every operation matching `where`, oldest first: what the operation board reads. */
+/** Every operation matching `where`, oldest first. */
 export async function listOperationSummariesWhere(
 	db: AdminDbClient,
 	where: Prisma.OperationWhereInput,

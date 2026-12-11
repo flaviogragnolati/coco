@@ -66,22 +66,35 @@ async function loadDisruptionReasons(
 }
 
 /**
- * Two reads because the queue an admin verifies is ordered oldest report first,
- * while the plain attempt list is newest first and capped.
+ * Two reads because the queue an admin verifies is ordered by report, while
+ * the transfers still awaited are ordered by when the order was placed.
  */
 async function loadPendingTransfers(database: AdminDb) {
-	const [declared, pending] = await Promise.all([
+	const [declared, awaiting] = await Promise.all([
 		paymentService.listAttempts({ declaredOnly: true }, database),
-		paymentService.listAttempts(
-			{ provider: "external", status: "pending" },
-			database,
-		),
+		paymentService.listAwaitingAttempts(database, BOARD_LOAD_LIMIT),
 	]);
 
-	return [
-		...declared,
-		...pending.filter((attempt) => attempt.declaredReceiptReference === null),
-	];
+	return [...declared, ...awaiting];
+}
+
+const disruptedWhere = {
+	status: { in: ["delayed" as const, "failed" as const] },
+};
+
+/**
+ * One bounded read per group, over disjoint statuses: a backlog in one group
+ * cannot push another group's records out of a shared limit.
+ */
+async function loadGroups<TWhere, TItem>(
+	list: (where: TWhere, database: AdminDb, take: number) => Promise<TItem[]>,
+	database: AdminDb,
+	groups: TWhere[],
+) {
+	const results = await Promise.all(
+		groups.map((where) => list(where, database, BOARD_LOAD_LIMIT)),
+	);
+	return results.flat();
 }
 
 async function loadClosing(database: AdminDb, now: Date) {
@@ -162,36 +175,20 @@ export async function getOperationBoard(
 			database,
 			BOARD_LOAD_LIMIT,
 		),
-		shipmentService.listItemsWhere(
+		loadGroups(shipmentService.listItemsWhere, database, [
+			{ status: { in: [...dispatchableShipmentStatuses, "inTransit"] } },
+			disruptedWhere,
+		]),
+		loadGroups(packageService.listItemsWhere, database, [
+			disruptedWhere,
+			{ leg: "inbound", status: "received" },
+			{ leg: "outbound", status: "readyForShipment", shipmentId: null },
 			{
-				status: {
-					in: [
-						...dispatchableShipmentStatuses,
-						"inTransit",
-						"delayed",
-						"failed",
-					],
-				},
+				leg: "outbound",
+				status: "inTransit",
+				shipment: { status: "received", deliveryMode: "pickupPoint" },
 			},
-			database,
-			BOARD_LOAD_LIMIT,
-		),
-		packageService.listItemsWhere(
-			{
-				OR: [
-					{ status: { in: ["delayed", "failed"] } },
-					{ leg: "inbound", status: "received" },
-					{ leg: "outbound", status: "readyForShipment", shipmentId: null },
-					{
-						leg: "outbound",
-						status: "inTransit",
-						shipment: { status: "received", deliveryMode: "pickupPoint" },
-					},
-				],
-			},
-			database,
-			BOARD_LOAD_LIMIT,
-		),
+		]),
 		rollOverService.listItemsWhere(
 			{ status: "open" },
 			database,

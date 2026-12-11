@@ -1,6 +1,6 @@
 # Plan de implementación: Tablero de operación, detalle de registros y componentes base del admin
 
-> **Estado:** plan acordado en feature-grill el 2026-12-11. Fase 0 entregada el 2026-12-11 (prototipo en `docs/prototypes/admin-tablero/`); variante elegida: D (ver §15). El prototipo sigue en iteración. Fases 1 a 6 sin ejecutar.
+> **Estado:** plan acordado en feature-grill el 2026-12-11. Fase 0 entregada el 2026-12-11 (prototipo en `docs/prototypes/admin-tablero/`); variante elegida: D (ver §15). Fases 1 a 6 implementadas el 2026-12-11 en la rama `admin-tablero-de-operacion` (ver §18); falta el recorrido manual en navegador (1440 px y 390 px).
 > **Base:** `main` con WP5 (`qa-2026-12-wp5-terminos`) ya mergeado. Ese WP toca `src/features/admin/shell/admin-nav.ts`; si todavía no entró, frenar y avisar.
 > **Glosario:** los términos nuevos ya están en `CONTEXT.md` (§13).
 > **ADR:** ninguno. Todo lo decidido es UI reversible sobre comandos que ya existen.
@@ -552,18 +552,18 @@ Las fases 1 y 3 pueden empezar sin esperar la decisión de la fase 0.
 ## 16. Definición de terminado
 
 - [x] `docs/prototypes/admin-tablero/` existe y la variante elegida está anotada en §15.
-- [ ] `/admin` muestra las seis estaciones y "Requiere atención" con datos reales.
-- [ ] Una compra completa se recorre desde `/admin` sin que cambie la URL.
-- [ ] El mismo recorrido funciona en 390 px.
-- [ ] Los detalles de envío, paquete, orden de proveedor, operación y lote se abren en hoja lateral y muestran un único siguiente paso y relacionados con enlace.
-- [ ] Un grupo con más de 4 pendientes muestra 4 tarjetas y el resto en la lista plegada.
-- [ ] Ningún componente fuera de `entity-icons.ts` importa de `lucide-react` el ícono de una entidad; el menú lateral se ve igual que antes.
-- [ ] Todo botón de comando del tablero, las listas y el detalle toma ícono y variante de C7.
-- [ ] Las listas de operación, orden de proveedor, envío y paquete tienen la columna de siguiente paso.
-- [ ] `git diff main -- src/components/ui` no modifica clases de variantes existentes.
-- [ ] `git diff main -- prisma/` vacío.
-- [ ] `pnpm test`, `pnpm check`, `pnpm typecheck` y `pnpm build` en verde.
-- [ ] Glosario de la app, referencia de fulfillment y casos de QA actualizados.
+- [x] `/admin` muestra las seis estaciones y "Requiere atención" con datos reales.
+- [ ] Una compra completa se recorre desde `/admin` sin que cambie la URL. _(Implementado; sin recorrido manual en navegador.)_
+- [ ] El mismo recorrido funciona en 390 px. _(Sin verificar en navegador.)_
+- [x] Los detalles de envío, paquete, orden de proveedor, operación y lote se abren en hoja lateral y muestran un único siguiente paso y relacionados con enlace.
+- [x] Un grupo con más de 4 pendientes muestra 4 tarjetas y el resto en la lista plegada.
+- [ ] Ningún componente fuera de `entity-icons.ts` importa de `lucide-react` el ícono de una entidad; el menú lateral se ve igual que antes. _(Menú: sí. Quedan íconos de camión/cajas en las tarjetas de estadísticas de Envíos y en el chip de tipo de envío, previos al cambio; ver §18.)_
+- [x] Todo botón de comando del tablero, las listas y el detalle toma ícono y variante de C7.
+- [x] Las listas de operación, orden de proveedor, envío y paquete tienen la columna de siguiente paso.
+- [x] `git diff main -- src/components/ui` no modifica clases de variantes existentes.
+- [x] `git diff main -- prisma/` vacío.
+- [x] `pnpm test`, `pnpm check`, `pnpm typecheck` y `pnpm build` en verde.
+- [x] Glosario de la app, referencia de fulfillment y casos de QA actualizados.
 
 ## 17. Instrucciones para el agente ejecutor
 
@@ -616,3 +616,42 @@ Las fases 1 y 3 pueden empezar sin esperar la decisión de la fase 0.
 - Cambios en este documento: §1, §2, §3, §10, §11, §15 y §16; tareas nuevas U9, U10 y C7; tareas ajustadas U4, B1, B2, B3, D1, D3, D4, D5, D6, D7 y X1.
 - Las interpretaciones de la iteración 2 (tope de 4, familias, alcance) entran como valores por defecto no bloqueantes de §15.
 - `CONTEXT.md`: se agregó **Action family**.
+
+### Fases 1 a 6 (2026-12-11)
+
+- **Estado:** implementadas. Commits en `admin-tablero-de-operacion`: `6a720f9` (fase 1), `e9891ca` (fase 3), `6ccea9e` (fase 2 + C7 + U8), `eae1a1d` (fase 4), `dc39767` y `bf4f44f` (fases 5 y 6), más el commit de cierre con los hallazgos del mini review.
+- **Resumen del cambio:**
+  - Servidor: `fulfillment-next-step.ts` (prioridades y `splitAvailableActions`), `availableActions` en los ítems de lista de envío, paquete y orden de proveedor, `admin.operationBoard.get` (servicio con una lectura acotada por grupo + armador puro, tope de 25), filtros `?status=`/`?type=`/`?leg=` por URL.
+  - Comandos: un hook `use<Entidad>Commands` por entidad (envío, paquete, orden de proveedor, operación, rollover, pago) con invalidación compartida; las cinco pantallas los consumen.
+  - UI base: `tone.ts`, variantes nuevas de alerta, badge y botón, `Surface`, `ResponsiveDialog`, `Stepper`, piezas shadcn, íconos de entidad y `EntityRef`, presentación por comando (ícono + familia).
+  - Tablero en `/admin` con seis estaciones, «Requiere atención», «Nada pendiente» / «Todo al día», «Ver todos» filtrado y detalle en hoja lateral (D7).
+  - Detalle común en hoja lateral para envío, paquete, orden de proveedor, operación y lote: progreso, siguiente paso, otras acciones, relacionados. Columna «Siguiente paso» y código como `EntityRef` en las listas. Los diálogos de formulario pasan a `ResponsiveDialog`.
+  - Glosario (6 conceptos + «Ejecución de la operación» con «Consolidar el lote» como alias evitado), `docs/fulfillment-reference.md` §11/§12, sección M de `docs/qa/qa-ciclo-de-vida.md` (casos 146–152) y su transcripción en `scripts/qa-tickets.data.ts`.
+- **Aceptación cubierta por tests:** `fulfillment-next-step.test.ts`, `operation-board.assembler.test.ts` (estación única, demorado a atención, paquete+envío una vez, rollover reciente fuera, overflow, tablero vacío), `operation-board.mappers.test.ts` (grupo de retiro de 5, domicilio, «Sin elección», grupo cortado por el tope, `splitForCards` con 4/5/0), `record-progress.test.ts` y un `*.progress.test.ts` por entidad que recorre todo el enum de estado, `search-params.test.ts`, `entity-icons.test.ts`, `glossary.data.test.ts`, `qa-tickets.data.test.ts`.
+- **Evidencia:** `pnpm test` 215 archivos / 2828 tests en verde; `pnpm check`, `pnpm typecheck` y `pnpm build` en verde; `git diff 9a2742d..HEAD -- prisma` vacío; ningún `yellow-*` en el admin; las variantes existentes de `button`, `badge` y `alert` conservan sus clases. `getOperationBoard` se corrió contra la base de desarrollo sin errores.
+- **Mini review:**
+  - `q-review-code`, eje estándares: pasa con hallazgos, sin bloqueantes. Aplicados: un error de refresco ya no desmonta el tablero ni sus diálogos; la hoja sigue a la operación reejecutada y se cierra al borrarla; una lectura acotada por grupo para paquetes y envíos; lectura propia, de la más antigua, para las transferencias sin informar; «Armar envío» no se ofrece en un grupo cortado por el tope. No aplicados (riesgo residual): ningún botón muestra el estado `loading` de los hooks mientras carga el detalle; la hoja se vacía durante su animación de cierre; `ResponsiveDialog` remonta su contenido si cruza los 768 px estando abierto.
+  - `q-review-code`, eje especificación: pasa con hallazgos, sin bloqueantes. Aplicados: el código de cada lista abre el detalle; «Resolver» y «Verificar/Acreditar» toman etiqueta, ícono y familia de C7; «Todo al día» cuenta las transferencias esperadas; vuelven «Ver lotes» y «Ver órdenes» filtrados por operación en su detalle.
+  - `q-review-comments`: pasa con hallazgos, aplicados (se quitaron menciones al tablero en docstrings de los loaders, un comentario de historia en `operation-commands.tsx` y dos que repetían la firma).
+- **Desvíos:**
+  - Base: la rama sale de `qa-2026-12-wp6-primera-etapa` (que contiene WP5), no de `main`, porque los WP siguen apilados sin mergear.
+  - `overflow` se modela por grupo (`{ items, overflow }`), no por pendiente.
+  - Un registro con diagnóstico crítico queda en su estación y suma una fila de aviso en atención (el plan decía sacarlo de la estación): así no pierde su siguiente paso normal.
+  - Las razones de demora/falla se leen del registro de auditoría.
+  - Firmas de hooks: `settle(attempt)` y `resolve(id, rollOver?)` reciben el objeto; todos exponen `loading`; `useOperationCommands` acepta callbacks de seguimiento.
+  - D1: no existe `RecordDetailHeader`; la cabecera con ícono de entidad vive en `CrudDetailDialogShell` (`entity`). `RecordNextStep` no tiene `afterLabel` («Después: …»).
+  - D7: los diálogos no reciben `id`; `BoardRecordSheet` consulta el detalle y se los pasa.
+  - Lote con `lot.progress.ts` (su escalera es lineal); el detalle de lote deja de listar las acciones deshabilitadas de su orden.
+  - Siguiente paso fuera del tablero: `splitRecordActions` elige el remedio cuando el estado del registro está fuera del camino.
+  - El borrador muestra «Ejecutar» (etiqueta del mapa), que abre la revisión, en lugar de «Revisar y ejecutar».
+  - «Nueva operación» se ofrece solo con ítems pagos sin agrupar; con solo rollovers abiertos se crea desde Operaciones.
+  - Pagos: `userOrder.cart` (id y código) se suma al esquema de intento para enlazar el carrito; el rollover suma `operation.createdAt`.
+  - shadcn CLI: escribió `import { cn } from "cn"` e instaló el paquete `cn`; se revirtió, se corrigieron imports y `item.tsx` se escribió a mano. `remedy` repite las clases de `highlight`.
+  - Casos de QA 146–152: los números 116–145 ya existían en `qa_ticket` creados desde el admin.
+- **Bloqueantes:** ninguno.
+- **Pendiente / seguimiento:**
+  - Recorrido manual de §5 (fase 4 y 5) en 1440 px y 390 px; no se ejecutó.
+  - `pnpm qa:seed` no se corrió (escribe en la base); correrlo para cargar los casos 146–152.
+  - `pnpm fulfillment:e2e` y `pnpm db:seed-verify` no se corrieron en esta pasada.
+  - Mejoras: indicador de carga en el siguiente paso, cierre suave de la hoja, «Ver todos» de atención y de los paquetes de Entrega, íconos de entidad restantes en Envíos.
+

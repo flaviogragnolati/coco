@@ -35,7 +35,12 @@ import {
 } from "~/features/admin/crud/_components/crud-record-detail";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { EntityRef } from "~/features/admin/crud/_components/entity-ref";
-import { presentSplit } from "~/features/admin/crud/_lib/command-presentation";
+import {
+	familyOutlineVariant,
+	presentSplit,
+	rollOverActionLabelMap,
+	rollOverActionPresentation,
+} from "~/features/admin/crud/_lib/command-presentation";
 import {
 	lotItemStatusConfig,
 	lotStatusConfig,
@@ -157,9 +162,23 @@ function Diagnostics({ operation }: { operation: OperationDetail }) {
 /** Lists narrowed to the operation, for what has no record of its own here. */
 function ListLinks({ operation }: { operation: OperationDetail }) {
 	const RollOverIcon = entityIcon.rollOver;
+	const LotIcon = entityIcon.lot;
+	const SupplierOrderIcon = entityIcon.supplierOrder;
 
 	return (
 		<>
+			<Button asChild size="sm" variant="outline">
+				<Link href={`/admin/lots?operationId=${operation.id}`}>
+					<LotIcon aria-hidden data-icon="inline-start" />
+					Ver lotes
+				</Link>
+			</Button>
+			<Button asChild size="sm" variant="outline">
+				<Link href={`/admin/supplier-orders?operationId=${operation.id}`}>
+					<SupplierOrderIcon aria-hidden data-icon="inline-start" />
+					Ver órdenes
+				</Link>
+			</Button>
 			<Button asChild size="sm" variant="outline">
 				<Link href={`/admin/roll-overs?operationId=${operation.id}`}>
 					<RollOverIcon aria-hidden data-icon="inline-start" />
@@ -298,6 +317,8 @@ function Data({
 	onResolveRollOver: (rollOver: OperationRollOver) => void;
 	onOpenRecord?: OpenRecord;
 }) {
+	const ResolveIcon = rollOverActionPresentation.resolve.icon;
+
 	return (
 		<div className="flex flex-col gap-3">
 			{operation.failureReason ? (
@@ -403,9 +424,14 @@ function Data({
 											onClick={() => onResolveRollOver(rollOver)}
 											size="sm"
 											type="button"
-											variant="outline"
+											variant={
+												familyOutlineVariant[
+													rollOverActionPresentation.resolve.family
+												]
+											}
 										>
-											Resolver
+											<ResolveIcon aria-hidden data-icon="inline-start" />
+											{rollOverActionLabelMap.resolve}
 										</Button>
 									) : null}
 								</DetailItem>

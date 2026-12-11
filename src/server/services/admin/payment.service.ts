@@ -48,6 +48,7 @@ import {
 	findPaymentAttemptWithCartById,
 	findPaymentEventById,
 	getPaymentStats,
+	listAwaitingTransfers,
 	listPaymentAttempts,
 	listPaymentEvents,
 	updatePaymentProviderEventStatus,
@@ -62,6 +63,12 @@ type AdminDb = typeof db;
 export async function listAttempts(input: PaymentListInput, database: AdminDb) {
 	return paymentAttemptListOutputSchema.parse(
 		await listPaymentAttempts(database, input),
+	);
+}
+
+export async function listAwaitingAttempts(database: AdminDb, take: number) {
+	return paymentAttemptListOutputSchema.parse(
+		await listAwaitingTransfers(database, take),
 	);
 }
 

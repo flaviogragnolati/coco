@@ -47,14 +47,21 @@ function QuantitySummary({ operation }: { operation: OperationListItem }) {
 	);
 }
 
-const operationColumns: CrudColumn<OperationListItem>[] = [
+const operationColumns = (
+	onOpen: (operation: OperationListItem) => void,
+): CrudColumn<OperationListItem>[] => [
 	{
 		key: "operation",
 		header: "Operación",
 		className: "min-w-40",
 		cell: (operation) => (
 			<div className="flex flex-col gap-0.5">
-				<EntityRef code={operation.code} entity="operation" />
+				<EntityRef
+					code={operation.code}
+					entity="operation"
+					id={operation.id}
+					onOpen={() => onOpen(operation)}
+				/>
 				<IdTooltip id={operation.id} label="Operación" />
 			</div>
 		),
@@ -152,7 +159,7 @@ export function OperationTable({
 	onNextStep: (operation: OperationListItem, key: OperationCommandKey) => void;
 }) {
 	const columns: CrudColumn<OperationListItem>[] = [
-		...operationColumns,
+		...operationColumns(onView),
 		{
 			key: "nextStep",
 			header: "Siguiente paso",

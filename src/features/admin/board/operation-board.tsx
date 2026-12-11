@@ -4,6 +4,7 @@ import { CircleCheckBigIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Surface } from "~/components/ui/surface";
 import {
 	CrudErrorState,
@@ -72,7 +73,18 @@ export function OperationBoard() {
 	const [record, setRecord] = useState<BoardRecord | null>(null);
 
 	const payments = usePaymentCommands();
-	const operations = useOperationCommands();
+	// The sheet follows the operation a command leaves behind.
+	const showsOperation = (id: number) =>
+		record?.entity === "operation" && record.id === id;
+	const operations = useOperationCommands({
+		onNewOperation: (id) => {
+			if (record?.entity === "operation")
+				setRecord({ entity: "operation", id });
+		},
+		onDeleted: (id) => {
+			if (showsOperation(id)) setRecord(null);
+		},
+	});
 	const supplierOrders = useSupplierOrderCommands();
 	const shipments = useShipmentCommands();
 	// Fractionating or splitting replaces the package the sheet may be showing.
@@ -139,9 +151,14 @@ export function OperationBoard() {
 		</>
 	);
 
-	if (boardQuery.isPending) return <CrudLoadingState rows={6} />;
-	if (boardQuery.isError)
-		return <CrudErrorState message={boardQuery.error.message} />;
+	// A failed background refresh keeps the last board, and any dialog open on it.
+	if (boardQuery.data === undefined) {
+		return boardQuery.isError ? (
+			<CrudErrorState message={boardQuery.error.message} />
+		) : (
+			<CrudLoadingState rows={6} />
+		);
+	}
 
 	const board = boardQuery.data;
 	const { stations } = board;
@@ -154,6 +171,7 @@ export function OperationBoard() {
 	const total =
 		attentionCount(board.attention) +
 		paymentsCount(stations.payments) +
+		stations.payments.awaiting.items.length +
 		weeklyClosingCount(stations.weeklyClosing) +
 		supplierCount(stations.supplier) +
 		inTransitCount(stations.inTransit) +
@@ -162,6 +180,13 @@ export function OperationBoard() {
 
 	return (
 		<div className="flex flex-col gap-4">
+			{boardQuery.isError ? (
+				<Alert variant="warning">
+					<AlertDescription>
+						No se pudo actualizar el tablero; se muestra la última lectura.
+					</AlertDescription>
+				</Alert>
+			) : null}
 			<p className="text-muted-foreground text-sm">
 				Próximo cierre semanal:{" "}
 				<span className="font-medium text-foreground">

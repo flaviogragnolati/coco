@@ -304,7 +304,6 @@ export function attentionRow(pending: AttentionPending, now: Date): BoardRow {
 	}
 }
 
-/** The first `cap` rows read as cards; the rest fold into the dense list. */
 export function splitForCards<TRow>(rows: TRow[], cap = 4) {
 	return { cards: rows.slice(0, cap), rest: rows.slice(cap) };
 }
@@ -335,6 +334,7 @@ const blockedReasons: Record<string, string> = {
 export function deliveryGroups(
 	pendings: PackagePending[],
 	now: Date,
+	options?: { truncated?: boolean },
 ): DeliveryGroup[] {
 	const byId = new Map(pendings.map((pending) => [pending.record.id, pending]));
 
@@ -346,14 +346,21 @@ export function deliveryGroups(
 				const pending = byId.get(pkg.id);
 				return pending ? [packageRow(pending, now)] : [];
 			}),
-			initial: group.delivery && {
-				deliveryMode: group.delivery.mode,
-				pickupPointId: group.delivery.pickupPointId,
-				packageIds: group.packages.map((pkg) => pkg.id),
-			},
-			blockedReason: group.delivery
-				? null
-				: (blockedReasons[group.key] ?? null),
+			// A group cut by the board's cap would seed a shipment with only part
+			// of its packages.
+			initial:
+				group.delivery && !options?.truncated
+					? {
+							deliveryMode: group.delivery.mode,
+							pickupPointId: group.delivery.pickupPointId,
+							packageIds: group.packages.map((pkg) => pkg.id),
+						}
+					: null,
+			blockedReason: !group.delivery
+				? (blockedReasons[group.key] ?? null)
+				: options?.truncated
+					? "Hay más paquetes listos de los que entran en el tablero: armá el envío desde Envíos."
+					: null,
 		}),
 	);
 }

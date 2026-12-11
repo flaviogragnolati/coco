@@ -13,14 +13,21 @@ import type { LotListItem } from "~/shared/common/admin-crud/lot.types";
 import { formatDateTimeShort } from "~/shared/common/date.helpers";
 import { lotStatusConfig } from "./lot.mappers";
 
-const lotColumns: CrudColumn<LotListItem>[] = [
+const lotColumns = (
+	onOpen: (lot: LotListItem) => void,
+): CrudColumn<LotListItem>[] => [
 	{
 		key: "lot",
 		header: "Lote",
 		className: "min-w-44",
 		cell: (lot) => (
 			<div className="flex flex-col gap-1">
-				<EntityRef code={lot.code} entity="lot" />
+				<EntityRef
+					code={lot.code}
+					entity="lot"
+					id={lot.id}
+					onOpen={() => onOpen(lot)}
+				/>
 				<IdTooltip id={lot.id} label="Lote" />
 			</div>
 		),
@@ -117,7 +124,7 @@ export function LotTable({
 }) {
 	return (
 		<CrudTable
-			columns={lotColumns}
+			columns={lotColumns(onSelect)}
 			getRowAriaLabel={(lot) => `Ver lote ${lot.code}`}
 			getRowKey={(lot) => lot.id}
 			items={lots}

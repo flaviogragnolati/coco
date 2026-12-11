@@ -75,8 +75,8 @@ export function useOperationCommands(options?: {
 		if (!open) close();
 	};
 
-	// Creating no longer executes: it produces a draft and hands it straight to the
-	// review, which is the only path to execution (ADR 0006).
+	// Creating produces a draft and hands it straight to the review, the only
+	// path to execution (ADR 0006).
 	const createMutation = api.admin.operation.createDraft.useMutation({
 		onSuccess: async (operation) => {
 			const { title, description } = buildAnnouncedToast(

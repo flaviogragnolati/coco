@@ -160,7 +160,7 @@ export async function listRollOverCandidates(
 	});
 }
 
-/** Every roll over matching `where`, oldest first: what the operation board reads. */
+/** Every roll over matching `where`, oldest first. */
 export async function listRollOverSummariesWhere(
 	db: AdminDbClient,
 	where: Prisma.RollOverWhereInput,

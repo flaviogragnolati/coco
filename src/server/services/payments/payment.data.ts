@@ -232,6 +232,20 @@ export async function listPaymentAttempts(
 	});
 }
 
+/** External attempts whose customer has not reported the transfer yet, oldest first. */
+export async function listAwaitingTransfers(db: PaymentDbClient, take: number) {
+	return db.userTransaction.findMany({
+		where: {
+			provider: "external",
+			status: "pending",
+			declaredReceiptReference: null,
+		},
+		select: paymentAttemptListSelect,
+		orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+		take,
+	});
+}
+
 export async function countDeclaredTransfers(db: PaymentDbClient) {
 	return db.userTransaction.count({ where: declaredTransferWhere });
 }

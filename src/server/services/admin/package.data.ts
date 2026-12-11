@@ -393,7 +393,7 @@ export async function listPackageCandidates(
 	});
 }
 
-/** Every package matching `where`, oldest first: what the operation board reads. */
+/** Every package matching `where`, oldest first. */
 export async function listPackageSummariesWhere(
 	db: AdminDbClient,
 	where: Prisma.PackageWhereInput,

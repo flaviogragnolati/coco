@@ -85,6 +85,15 @@ test("delivery groups carry what building their shipment starts from", () => {
 	]);
 });
 
+test("a group cut by the cap offers no shipment to build", () => {
+	const [group] = deliveryGroups([pending(1, centro(11))], now, {
+		truncated: true,
+	});
+
+	expect(group?.initial).toBeNull();
+	expect(group?.blockedReason).toMatch(/Envíos/);
+});
+
 test("a row takes its labels and families from the entity's own maps", () => {
 	const row = packageRow(
 		pending(1, centro(11), { action: "confirmDelivery", enabled: true }),

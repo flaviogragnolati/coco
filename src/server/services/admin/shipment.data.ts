@@ -222,7 +222,7 @@ export async function listShipmentCandidates(
 	});
 }
 
-/** Every shipment matching `where`, oldest first: what the operation board reads. */
+/** Every shipment matching `where`, oldest first. */
 export async function listShipmentSummariesWhere(
 	db: AdminDbClient,
 	where: Prisma.ShipmentWhereInput,

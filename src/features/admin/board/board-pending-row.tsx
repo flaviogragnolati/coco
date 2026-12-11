@@ -21,7 +21,6 @@ import { cn } from "~/lib/utils";
 import { type BoardRow, splitForCards } from "./operation-board.mappers";
 
 export type BoardRowHandlers = {
-	/** Launches the command `key` on the row's record. */
 	onAction: (row: BoardRow, key: string) => void;
 	/** Opens the row's record in place; absent for records with no detail. */
 	onOpen?: (row: BoardRow) => void;
