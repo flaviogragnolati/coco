@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { FavoriteToggle } from "~/features/catalog/_components/favorite-toggle";
+import { ProductBrandLine } from "~/features/catalog/_components/product-brand-line";
 import { ProductCardBadges } from "~/features/catalog/_components/product-card-badges";
 import { ProductImage } from "~/features/catalog/_components/product-image";
 import type { HomeOffer } from "~/shared/common/home.types";
@@ -37,7 +39,15 @@ export function HomeOfferCard({
 					placeholderClassName="bg-brand-soft text-brand-soft-foreground"
 				/>
 			</Link>
-			<ProductCardBadges discount={discount} />
+			<ProductCardBadges
+				discount={discount}
+				favorite={
+					<FavoriteToggle
+						productId={offer.productId}
+						productName={offer.productName}
+					/>
+				}
+			/>
 		</div>
 	);
 
@@ -67,6 +77,7 @@ export function HomeOfferCard({
 		<Card className="h-full gap-0 overflow-hidden py-0" size="sm">
 			{photo}
 			<CardHeader className="px-3 pt-3 sm:px-4">
+				<ProductBrandLine brandName={offer.brandName} />
 				<CardTitle>
 					<Heading className="line-clamp-2 font-heading text-sm/snug sm:text-base">
 						<Link href={href}>{offer.productName}</Link>

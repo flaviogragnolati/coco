@@ -1,5 +1,6 @@
 "use client";
 
+import { ShoppingCartIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -9,6 +10,7 @@ import type {
 	CatalogProductUnit,
 } from "~/shared/common/catalog.types";
 import {
+	formatQuantity,
 	getNextQuantity,
 	getPreviousQuantity,
 	type ProductPresentation,
@@ -16,6 +18,7 @@ import {
 import {
 	getCartQuantityAnnouncement,
 	getCompactPurchaseLabels,
+	getCompactPurchaseView,
 } from "../compact-purchase";
 import { showsQuantityUnit, toOfferPricing } from "../purchase-panel";
 import { PurchasePrice } from "./purchase-panel";
@@ -44,9 +47,10 @@ function enabledButtons(container: HTMLElement | null) {
 }
 
 /**
- * The price and an "Agregar" button that, once the product is in the order, turns
- * into a stepper editing that quantity; at the minimum its "−" is a trash can.
- * Takes the free space above itself so the controls of a row line up.
+ * The price with a round cart button under its right end. A tap adds the minimum and a
+ * stepper editing that quantity shows under the price; at the minimum its "−"
+ * is a trash can that brings the cart button back. Takes the free space above
+ * itself so the prices of a row line up.
  */
 export function CompactPurchase({
 	name,
@@ -60,6 +64,7 @@ export function CompactPurchase({
 	onRemove,
 }: CompactPurchaseProps) {
 	const labels = getCompactPurchaseLabels(name, terms, unit, presentation);
+	const view = getCompactPurchaseView(terms, inCartQuantity);
 	const inCart = inCartQuantity !== null;
 	const controlsRef = useRef<HTMLDivElement>(null);
 	// Swapping the button for the stepper, or back, drops the focused element;
@@ -76,8 +81,8 @@ export function CompactPurchase({
 		if (!swapFocus.current) return;
 		swapFocus.current = false;
 		const enabled = enabledButtons(controlsRef.current);
-		// The "+", or the trash can when the minimum is the only quantity; back
-		// out of the cart, the "Agregar" button.
+		// The "+", or the ✕ when the minimum is the only quantity; back out of
+		// the cart, the cart button.
 		(inCart ? enabled.at(-1) : enabled[0])?.focus();
 	}, [inCart]);
 
@@ -123,60 +128,84 @@ export function CompactPurchase({
 	};
 
 	return (
-		<div className="mt-auto flex flex-col gap-2">
+		<div className="mt-auto flex flex-col gap-2" ref={controlsRef}>
 			<PurchasePrice
+				action={
+					view === "add" ? (
+						<Button
+							aria-label={labels.add}
+							className="size-11 shrink-0 rounded-full"
+							disabled={disabled}
+							onClick={() =>
+								change(() => {
+									swapFocus.current = true;
+									onAdd();
+								})
+							}
+							size="icon"
+							type="button"
+							variant="highlight"
+						>
+							<ShoppingCartIcon />
+						</Button>
+					) : undefined
+				}
 				pricing={toOfferPricing(terms, unit, presentation)}
 				size="compact"
 			/>
-			<div ref={controlsRef}>
-				{inCartQuantity === null ? (
+			{inCartQuantity === null ? null : view === "fixed" ? (
+				<div className="flex h-10 items-center justify-between gap-2 rounded-3xl bg-input/50 pl-4">
+					<span className="truncate font-medium text-sm tabular-nums">
+						{formatQuantity(inCartQuantity, unit, presentation)}
+					</span>
 					<Button
-						aria-label={labels.add}
-						className="h-10 w-full rounded-full"
+						aria-label={labels.remove}
+						className="size-10 rounded-full"
 						disabled={disabled}
 						onClick={() =>
 							change(() => {
 								swapFocus.current = true;
-								onAdd();
+								onRemove();
 							})
 						}
+						size="icon-sm"
 						type="button"
-						variant="highlight"
+						variant="ghost"
 					>
-						Agregar
+						<XIcon />
 					</Button>
-				) : (
-					<QuantityStepper
-						disabled={disabled}
-						labels={labels}
-						onCommit={(quantity) => change(() => onQuantityChange(quantity))}
-						onDecrement={() =>
-							change(() =>
-								onQuantityChange(getPreviousQuantity(inCartQuantity, terms)),
-							)
-						}
-						onIncrement={() =>
-							change(() =>
-								onQuantityChange(getNextQuantity(inCartQuantity, terms)),
-							)
-						}
-						presentation={presentation}
-						remove={{
-							label: labels.remove,
-							onRemove: () =>
-								change(() => {
-									swapFocus.current = true;
-									onRemove();
-								}),
-						}}
-						showUnit={showsQuantityUnit(unit)}
-						size="compact"
-						terms={terms}
-						unit={unit}
-						value={inCartQuantity}
-					/>
-				)}
-			</div>
+				</div>
+			) : (
+				<QuantityStepper
+					disabled={disabled}
+					labels={labels}
+					onCommit={(quantity) => change(() => onQuantityChange(quantity))}
+					onDecrement={() =>
+						change(() =>
+							onQuantityChange(getPreviousQuantity(inCartQuantity, terms)),
+						)
+					}
+					onIncrement={() =>
+						change(() =>
+							onQuantityChange(getNextQuantity(inCartQuantity, terms)),
+						)
+					}
+					presentation={presentation}
+					remove={{
+						label: labels.remove,
+						onRemove: () =>
+							change(() => {
+								swapFocus.current = true;
+								onRemove();
+							}),
+					}}
+					showUnit={showsQuantityUnit(unit)}
+					size="compact"
+					terms={terms}
+					unit={unit}
+					value={inCartQuantity}
+				/>
+			)}
 			<p aria-live="polite" className="sr-only">
 				{!announces
 					? ""

@@ -9,12 +9,8 @@ async function cartQuantities(page: Page) {
 	);
 }
 
-async function closeMiniCart(page: Page) {
-	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
-	await page
-		.getByRole("button", { name: "Cerrar", exact: true })
-		.last()
-		.click();
+/** Adding never opens the cart panel; only the header's cart does. */
+async function expectPanelClosed(page: Page) {
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -58,7 +54,7 @@ test("a catalog card adds its minimum and then edits the quantity in the order",
 	await expect(card.getByRole("textbox")).toHaveCount(0);
 
 	await add.click();
-	await closeMiniCart(page);
+	await expectPanelClosed(page);
 	const quantity = card.getByRole("textbox", { name: /^Cantidad \(.+\)$/ });
 	const minimum = await quantity.inputValue();
 	// The input shows es-AR decimals ("1,5"); the cart stores "1.5".
@@ -75,8 +71,7 @@ test("a catalog card adds its minimum and then edits the quantity in the order",
 		await expect(quantity).not.toHaveValue(minimum);
 		const raised = await quantity.inputValue();
 		expect(await cartQuantities(page)).toEqual([raised.replace(",", ".")]);
-		// Adding was the button's job; editing does not reopen the order.
-		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expectPanelClosed(page);
 	}
 });
 
@@ -94,7 +89,7 @@ test("only a weighed product names its unit inside the quantity field", async ({
 	// The field shows up once the product is in the order.
 	for (let added = 0; added < 6 && (await adds.count()) > 0; added += 1) {
 		await adds.first().click();
-		await closeMiniCart(page);
+		await expectPanelClosed(page);
 	}
 
 	const fields = page
@@ -228,6 +223,13 @@ test("on a phone the product description sits under the title, above the photo, 
 	await dialog
 		.getByRole("button", { name: "Agregar al carrito", exact: true })
 		.click();
+	// The detail stays open; the cart panel opens from the header.
+	await expect(
+		dialog.getByRole("button", { name: /^Quitar .+ del carrito$/ }),
+	).toBeVisible();
+	await dialog.getByRole("button", { name: "Cerrar" }).click();
+	await expect(dialog).toHaveCount(0);
+	await page.getByRole("button", { name: "Abrir tu carrito" }).click();
 	const miniCart = page.getByRole("dialog", { name: "Tu carrito" });
 	await expect(
 		miniCart.getByRole("button", { name: /^Quitar / }),
@@ -284,4 +286,75 @@ test("large product photos carry the illustrative legend, placeholders and thumb
 	await expect(
 		dialog.getByText("Imagen ilustrativa", { exact: true }),
 	).toHaveCount(1);
+});
+
+test("three cards add without opening the cart panel and the header counts three", async ({
+	page,
+}) => {
+	await page.goto("/products");
+	await expect(page.locator("main [data-slot='skeleton']")).toHaveCount(0);
+	const adds = page.getByRole("button", { name: /^Agregar .+ al carrito$/ });
+	test.skip(
+		(await adds.count()) < 3,
+		"The current fixture has fewer than three catalog products.",
+	);
+	await expect(adds.first()).toBeEnabled();
+	for (let added = 0; added < 3; added += 1) {
+		// Each add swaps that card's button for a stepper, so the next is first.
+		await adds.first().click();
+		await expectPanelClosed(page);
+	}
+	await expect(
+		page.getByRole("button", { name: "Abrir tu carrito" }),
+	).toContainText("3");
+	expect(await cartQuantities(page)).toHaveLength(3);
+});
+
+test("the product detail adds and raises the quantity without closing", async ({
+	page,
+}) => {
+	await page.goto("/products");
+	await expect(page.locator("main [data-slot='skeleton']")).toHaveCount(0);
+	const card = page.locator("main [data-slot='card']").first();
+	test.skip((await card.count()) === 0, "The current fixture has no products.");
+	const name = (await card.getByRole("heading").textContent()) ?? "";
+
+	await card.getByRole("button", { name, exact: true }).click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog.getByRole("heading", { name, exact: true })).toBeVisible({
+		timeout: 15_000,
+	});
+	const add = dialog.getByRole("button", {
+		name: "Agregar al carrito",
+		exact: true,
+	});
+	await expect(add).toBeEnabled();
+	await add.click();
+
+	// The add button gives way to a stepper on the cart's quantity.
+	await expect(add).toHaveCount(0);
+	await expect(
+		dialog.getByRole("button", {
+			name: `Quitar ${name} del carrito`,
+			exact: true,
+		}),
+	).toBeVisible();
+	const quantity = dialog
+		.getByRole("textbox", { name: /^Cantidad \(.+\)$/ })
+		.first();
+	const minimum = await quantity.inputValue();
+	const more = dialog
+		.getByRole("button", { name: /^Agregar .+ más de / })
+		.first();
+	if (await more.isEnabled()) {
+		await more.click();
+		await expect(quantity).not.toHaveValue(minimum);
+		expect(await cartQuantities(page)).toEqual([
+			(await quantity.inputValue()).replace(",", "."),
+		]);
+	}
+	await expect(
+		dialog.getByRole("heading", { name, exact: true }),
+	).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toHaveCount(0);
 });

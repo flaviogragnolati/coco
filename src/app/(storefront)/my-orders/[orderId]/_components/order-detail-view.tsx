@@ -14,6 +14,7 @@ import { orderHeadline } from "~/app/(storefront)/my-orders/_components/order-he
 import { HashSafeLink } from "~/components/hash-safe-link";
 import { Badge } from "~/components/ui/badge";
 import { TransferDiscountBreakdownRows } from "~/features/cart/_components/transfer-total";
+import { ProductBrandLine } from "~/features/catalog/_components/product-brand-line";
 import { cssUrl } from "~/features/catalog/_components/product-image";
 import { paymentMethodCopy } from "~/features/checkout/payment-method-copy";
 import {
@@ -343,6 +344,11 @@ export function OrderDetailView({
 									/>
 								)}
 								<span className="flex min-w-0 flex-col gap-0.5">
+									<ProductBrandLine
+										brandName={
+											readSnapshotProduct(item.productSnapshot).brandName
+										}
+									/>
 									<span className="font-semibold">
 										{readSnapshotProduct(item.productSnapshot).name}
 									</span>

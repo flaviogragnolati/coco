@@ -4,6 +4,7 @@ import { cartRouter } from "./routers/cart.router";
 import { catalogRouter } from "./routers/catalog.router";
 import { checkoutRouter } from "./routers/checkout.router";
 import { companyRouter } from "./routers/company.router";
+import { favoritesRouter } from "./routers/favorites.router";
 import { ordersRouter } from "./routers/orders.router";
 import { profileRouter } from "./routers/profile.router";
 import { supplierApplicationRouter } from "./routers/supplier-application.router";
@@ -20,6 +21,7 @@ export const appRouter = createTRPCRouter({
 	catalog: catalogRouter,
 	checkout: checkoutRouter,
 	company: companyRouter,
+	favorites: favoritesRouter,
 	orders: ordersRouter,
 	profile: profileRouter,
 	supplierApplication: supplierApplicationRouter,

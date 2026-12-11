@@ -140,7 +140,7 @@ Operations no longer execute on creation. A draft is created with its parameters
 
 | Model | Role | Key relationships | Notes |
 | --- | --- | --- | --- |
-| `User` | Core user identity | Has many `Session`, `Account`, `Cart`, `UserOrder`, `PaymentMethod`, `Address`, `AuditLog`, `CartItemTrackingEvent` | Also carries `role` (`user \| admin \| superadmin`), `active`, `deleted` |
+| `User` | Core user identity | Has many `Session`, `Account`, `Cart`, `UserOrder`, `PaymentMethod`, `Address`, `AuditLog`, `CartItemTrackingEvent`, `Favorite` | Also carries `role` (`user \| admin \| superadmin`), `active`, `deleted` |
 | `Session` | Auth session | Belongs to `User` | Dependent auth data, safe to cascade |
 | `Account` | Linked identity provider account | Belongs to `User` | Provider credentials and refresh data |
 | `Verification` | Verification token/value records | Standalone | Auth support model |
@@ -150,6 +150,7 @@ Operations no longer execute on creation. A draft is created with its parameters
 | Model | Role | Key relationships | Notes |
 | --- | --- | --- | --- |
 | `Address` | User address book entry | Belongs to `User` | Never used directly as immutable order history; always snapshotted |
+| `Favorite` | *Favorite*: a product a customer saved for the weekly purchase | Belongs to `User` and `Product`, both `Cascade` | Unique per (`userId`, `productId`), so saving twice keeps one row. Kept while the product has no current terms: "Mis favoritos" (`/favorites`) shows it dimmed. Not read by ordering, payment or operations |
 | `PaymentMethod` | Saved payment method | Belongs to `User`; referenced by `UserTransaction` | Historical payments remain attached even if method is later disabled |
 | `PaymentProviderConfig` | Payment provider configuration | Standalone | One row per provider, keyed by the unique `provider` string, with `enabled` gating whether checkout offers it. `mercadopago` holds its mode (`sandbox \| production`) and credentials context (ADR 0001); `external` holds the bank-transfer data customers are shown — holder, bank, CBU, alias, tax id, instructions, `expiresInHours` — in `settings`, and leaves `mode` at its default because an external payment has no sandbox (ADR 0010) |
 | `PaymentProviderEvent` | Inbound payment provider notification | Standalone (references by value) | Webhook ingestion record with status `received \| processed \| failed \| ignored \| rejected`; reconciliation input (ADR 0001) |

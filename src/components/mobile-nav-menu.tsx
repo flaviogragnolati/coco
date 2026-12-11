@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	HeartIcon,
 	HelpCircleIcon,
 	LayoutDashboardIcon,
 	MenuIcon,
@@ -117,11 +118,18 @@ export function MobileNavMenu({
 						</section>
 					) : null}
 					{isActiveUser ? (
-						<MobileSheetLink
-							href="/my-orders"
-							Icon={ShoppingBagIcon}
-							label="Mis pedidos"
-						/>
+						<>
+							<MobileSheetLink
+								href="/my-orders"
+								Icon={ShoppingBagIcon}
+								label="Mis pedidos"
+							/>
+							<MobileSheetLink
+								href="/favorites"
+								Icon={HeartIcon}
+								label="Mis favoritos"
+							/>
+						</>
 					) : null}
 					{canAccessAdmin ? (
 						<MobileSheetLink

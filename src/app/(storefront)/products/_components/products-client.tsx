@@ -25,7 +25,6 @@ import { useCartActions } from "~/features/cart/use-cart-sync";
 import { ProductCardGrid } from "~/features/catalog/_components/product-card-grid";
 import type { CatalogProductListItem } from "~/shared/common/catalog.types";
 import { useCartStore } from "~/store/cart-store";
-import { useCartUiStore } from "~/store/cart-ui-store";
 import { api } from "~/trpc/react";
 import { CatalogActiveFilters } from "./catalog-active-filters";
 import { CatalogCategoryChips } from "./catalog-category-chips";
@@ -76,7 +75,6 @@ export function ProductsClient({
 
 	const productsQuery = api.catalog.list.useQuery();
 	const cartActions = useCartActions({ isAuthenticated, userId });
-	const openMiniCart = useCartUiStore((state) => state.openMiniCart);
 	const hasHydrated = useCartStore((state) => state.hasHydrated);
 
 	const products = useMemo(
@@ -144,7 +142,6 @@ export function ProductsClient({
 
 	const handleAdd = (product: CatalogProductListItem, quantity: string) => {
 		cartActions.setItem(catalogProductToCartItem(product, quantity));
-		openMiniCart();
 	};
 
 	const handleQuantityChange = (
@@ -299,7 +296,8 @@ export function ProductsClient({
 				onOpenChange={(open) => {
 					if (!open) params.setProductId(null);
 				}}
-				onViewInCart={openMiniCart}
+				onQuantityChange={handleQuantityChange}
+				onRemove={gridProps.onRemove}
 				open={params.productId !== null}
 				productId={params.productId}
 			/>

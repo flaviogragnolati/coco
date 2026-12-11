@@ -141,14 +141,14 @@ const steps = {
 		scene: catalog,
 		target: "product-purchase",
 		title: "Cantidad de a pasos",
-		body: "Con Agregar ponés en el carrito el mínimo, 500 g. Después, con − y + cambiás la cantidad de a 500 g, y el tachito lo saca del carrito.",
+		body: "Con el botón del carrito ponés el mínimo, 500 g. Después, con − y + cambiás la cantidad de a 500 g, y el tachito lo saca del carrito. El corazón de la foto lo guarda en tus favoritos.",
 	},
 	miniCart: {
 		id: "mini-cart",
 		scene: catalogAdded,
 		target: "mini-cart",
 		title: "Tu carrito se arma acá",
-		body: "Al agregar, se abre Tu carrito. Podés cambiar cantidades, seguir comprando o ver el carrito completo.",
+		body: "El número del carrito de arriba cuenta cada producto que agregás. Tocándolo se abre Tu carrito: podés cambiar cantidades, seguir comprando o ver el carrito completo.",
 	},
 	cartEdit: {
 		id: "cart-edit",

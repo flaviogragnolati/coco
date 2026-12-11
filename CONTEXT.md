@@ -256,6 +256,10 @@ _Avoid_: Deadline, cutoff, operation, ventana de compra, fecha límite
 The range of days, counted from a weekly closing, that customers are told an order takes to arrive ("7 a 10 días"). It is a promise shown in copy, configured beside the weekly closing, not a computed date or a tracked commitment. Spanish-facing UI labels it "Plazo de entrega".
 _Avoid_: ETA, delivery date, SLA
 
+**Favorite**:
+A catalog product a customer saved with the heart, for the purchase they repeat each week. It belongs to the customer's account, so saving needs a session; a guest's tap is kept while they sign in and saved when they return. Saving twice keeps one. A favorite outlives the product's terms: "Mis favoritos" shows a product without current terms dimmed, with "Esta semana no está" and no cart button. Nothing in ordering or operations reads it. Spanish-facing UI labels it "Favorito" and the page "Mis favoritos".
+_Avoid_: Wishlist, lista de deseos, guardados
+
 **Similar product**:
 Another current catalog product proposed alongside the one a customer is looking at, related by shared category first, shared brand second and shared unit third; inside each tier, products whose names share more words come first (the other sizes of the same product), then the closest in price. The relation is derived, not declared: nothing in the data marks two products as similar. Never padded with unrelated products. Spanish-facing UI labels it "Productos similares".
 _Avoid_: Related product, recommendation

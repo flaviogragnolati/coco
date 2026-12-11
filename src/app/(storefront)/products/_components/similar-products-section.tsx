@@ -6,10 +6,12 @@ import { Skeleton } from "~/components/ui/skeleton";
 import type { CatalogProductDetail } from "~/shared/common/catalog.types";
 import { api } from "~/trpc/react";
 import { selectSimilarProducts } from "./catalog-filtering";
+import type { ProductCardHandlers } from "./product-card";
 import { ProductMiniCard } from "./product-mini-card";
 
-type SimilarProductsSectionProps = {
+type SimilarProductsSectionProps = ProductCardHandlers & {
 	cartQuantities: Map<number, string>;
+	disabled?: boolean;
 	product: CatalogProductDetail;
 	onSelect: (productId: number) => void;
 };
@@ -18,8 +20,10 @@ const skeletonKeys = ["a", "b", "c"];
 
 export function SimilarProductsSection({
 	cartQuantities,
+	disabled,
 	product,
 	onSelect,
+	...handlers
 }: SimilarProductsSectionProps) {
 	// Deduped by React Query against the query ProductsClient already issued, so
 	// opening the dialog costs no extra request.
@@ -54,7 +58,9 @@ export function SimilarProductsSection({
 			<div className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,calc((100%-1rem)/3))] sm:justify-center">
 				{similar.map((candidate) => (
 					<ProductMiniCard
-						inCart={cartQuantities.has(candidate.terms.id)}
+						{...handlers}
+						disabled={disabled}
+						inCartQuantity={cartQuantities.get(candidate.terms.id) ?? null}
 						key={candidate.id}
 						onSelect={onSelect}
 						product={candidate}

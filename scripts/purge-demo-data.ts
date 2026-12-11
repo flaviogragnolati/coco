@@ -130,6 +130,11 @@ const transactional: Record<
 		count: (tx) => tx.userTransaction.count(),
 		purge: (tx) => tx.userTransaction.deleteMany(),
 	},
+	Favorite: {
+		label: "Favoritos",
+		count: (tx) => tx.favorite.count(),
+		purge: (tx) => tx.favorite.deleteMany(),
+	},
 	CustomerEmailDelivery: {
 		label: "Correos de pedidos",
 		count: (tx) => tx.customerEmailDelivery.count(),

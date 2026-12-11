@@ -73,6 +73,15 @@ export const cartGlossaryEntries: GlossaryEntry[] = [
 		href: "/admin/carts",
 	},
 	{
+		slug: "entidad-favorito",
+		kind: "entity",
+		section: "cart",
+		label: "Favorito",
+		definition:
+			"Un producto que el cliente guardó con el corazón para la compra que repite cada semana. Se ve en Mis favoritos; si esa semana el producto no tiene condiciones vigentes, aparece atenuado.",
+		occurrences: [{ code: "Favorite", db: "favorite" }],
+	},
+	{
 		slug: "entidad-item-de-carrito",
 		kind: "entity",
 		section: "cart",

@@ -8,7 +8,6 @@ import { useCartActions } from "~/features/cart/use-cart-sync";
 import { CompactPurchase } from "~/features/catalog/_components/compact-purchase";
 import type { HomeOffer } from "~/shared/common/home.types";
 import { useCartStore } from "~/store/cart-store";
-import { useCartUiStore } from "~/store/cart-ui-store";
 
 export function HomeOfferCompactPurchase({
 	offer,
@@ -23,7 +22,6 @@ export function HomeOfferCompactPurchase({
 		isAuthenticated,
 		userId,
 	});
-	const openMiniCart = useCartUiStore((state) => state.openMiniCart);
 	const hasHydrated = useCartStore((state) => state.hasHydrated);
 	const cartItem = useCartStore((state) =>
 		state.hasHydrated
@@ -36,10 +34,7 @@ export function HomeOfferCompactPurchase({
 			disabled={isPending || !hasHydrated}
 			inCartQuantity={cartItem?.quantity ?? null}
 			name={offer.productName}
-			onAdd={() => {
-				setItem(homeOfferToCartItem(offer));
-				openMiniCart();
-			}}
+			onAdd={() => setItem(homeOfferToCartItem(offer))}
 			onQuantityChange={(quantity) => {
 				if (cartItem) updateQuantity(cartItem, quantity);
 			}}

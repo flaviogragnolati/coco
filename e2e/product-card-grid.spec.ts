@@ -16,12 +16,8 @@ async function storedQuantities(page: Page) {
 	);
 }
 
-async function closeMiniCart(page: Page) {
-	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
-	await page
-		.getByRole("button", { name: "Cerrar", exact: true })
-		.last()
-		.click();
+/** Adding never opens the cart panel; only the header's cart does. */
+async function expectPanelClosed(page: Page) {
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -74,7 +70,7 @@ for (const viewport of [
 	});
 }
 
-test("on a phone, Agregar adds the minimum and the card edits it down to the trash can", async ({
+test("on a phone, the cart button adds the minimum and the card edits it down to the trash can", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
@@ -95,11 +91,11 @@ test("on a phone, Agregar adds the minimum and the card edits it down to the tra
 	const card = page.locator(gridCards).filter({
 		has: page.getByRole("heading", { name, exact: true }),
 	});
-	await expect(add).toHaveText("Agregar");
+	await expect(add).toHaveText("");
 	await expect(card.getByRole("textbox")).toHaveCount(0);
 
 	await add.click();
-	await closeMiniCart(page);
+	await expectPanelClosed(page);
 	const quantity = card.getByRole("textbox", { name: /^Cantidad \(.+\)$/ });
 	await expect(quantity).toBeVisible();
 	const minimum = await quantity.inputValue();
@@ -175,7 +171,7 @@ for (const width of [1366, 1920, 2560]) {
 		await expect(adds.first()).toBeEnabled();
 		for (let added = 0; added < 2; added += 1) {
 			await adds.first().click();
-			await closeMiniCart(page);
+			await expectPanelClosed(page);
 		}
 
 		// "Solo en el carrito" leaves the two products just added.

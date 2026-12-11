@@ -1,6 +1,7 @@
 import { AnnouncementBar } from "~/components/announcement-bar";
 import { AppNavbar } from "~/components/app-navbar";
 import { CartSheet } from "~/features/cart/_components/cart-sheet";
+import { FavoritesProvider } from "~/features/favorites/favorites-provider";
 import { TutorialInvitation } from "~/features/tutorial/_components/tutorial-invitation";
 import { isTutorialInvitationEligible } from "~/features/tutorial/tutorial-invitation.decision";
 import { WeeklyClosingProvider } from "~/features/weekly-closing/weekly-closing-provider";
@@ -21,13 +22,18 @@ export default async function StorefrontLayout({
 			schedule={schedule}
 			serverNowIso={new Date().toISOString()}
 		>
-			<div className="font-sans" data-storefront="">
-				<AnnouncementBar />
-				<AppNavbar session={session} />
-				{children}
-				<CartSheet isAuthenticated={Boolean(user)} userId={user?.id ?? null} />
-				<TutorialInvitation eligible={isTutorialInvitationEligible(user)} />
-			</div>
+			<FavoritesProvider isAuthenticated={Boolean(user)}>
+				<div className="font-sans" data-storefront="">
+					<AnnouncementBar />
+					<AppNavbar session={session} />
+					{children}
+					<CartSheet
+						isAuthenticated={Boolean(user)}
+						userId={user?.id ?? null}
+					/>
+					<TutorialInvitation eligible={isTutorialInvitationEligible(user)} />
+				</div>
+			</FavoritesProvider>
 		</WeeklyClosingProvider>
 	);
 }

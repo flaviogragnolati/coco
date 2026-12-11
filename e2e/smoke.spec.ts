@@ -220,9 +220,9 @@ test("mobile navigation keeps purchase and public anchors accessible", async ({
 	).toHaveAttribute("href", "/#preguntas-frecuentes");
 });
 
-// The spotlight's card keeps "Agregar al carrito" and "Ver en el carrito"; the grid's
-// compact cards are covered by home-offer-quantity.spec.ts.
-test("adding the spotlight offer opens the mini-cart without duplicating its quantity", async ({
+// The spotlight's "Agregar al carrito" turns into a stepper on the cart's
+// quantity; the grid's compact cards are covered by home-offer-quantity.spec.ts.
+test("adding the spotlight offer turns its button into the cart's quantity, without opening the panel", async ({
 	page,
 }) => {
 	await page.goto("/");
@@ -233,24 +233,24 @@ test("adding the spotlight offer opens the mini-cart without duplicating its qua
 		(await add.count()) === 0,
 		"The current fixture has no active home offers.",
 	);
+	await expect(add).toBeEnabled();
 	await add.click();
-	const dialog = page.getByRole("dialog");
-	await expect(dialog).toBeVisible();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(
+		page.getByText("Agregado al carrito", { exact: true }),
+	).toBeVisible();
+	const remove = page
+		.getByRole("button", { name: /^Quitar .+ del carrito$/ })
+		.first();
+	await expect(remove).toBeVisible();
 	const before = await page.evaluate(
 		() => JSON.parse(localStorage.getItem("coco.cart.v1") ?? "{}").state.items,
 	);
-	await page
-		.getByRole("button", { name: "Cerrar", exact: true })
-		.last()
-		.click();
-	const view = page
-		.getByRole("button", { name: "Ver en el carrito", exact: true })
-		.first();
-	await expect(view).toBeVisible();
 	await page.reload();
-	await expect(view).toBeVisible();
-	await view.click();
-	await expect(dialog).toBeVisible();
+	await expect(remove).toBeVisible();
+	await expect(
+		page.getByText(/^Ya tenés .+ en el carrito$/).first(),
+	).toBeVisible();
 	const after = await page.evaluate(
 		() => JSON.parse(localStorage.getItem("coco.cart.v1") ?? "{}").state.items,
 	);

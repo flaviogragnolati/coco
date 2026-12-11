@@ -2,6 +2,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { CompactPurchase } from "~/features/catalog/_components/compact-purchase";
+import { FavoriteToggle } from "~/features/catalog/_components/favorite-toggle";
+import { ProductBrandLine } from "~/features/catalog/_components/product-brand-line";
 import { ProductCardBadges } from "~/features/catalog/_components/product-card-badges";
 import { ProductImage } from "~/features/catalog/_components/product-image";
 import { getInitialPurchaseQuantity } from "~/features/catalog/purchase-panel";
@@ -54,9 +56,15 @@ export function ProductCard({
 						placeholderClassName="bg-muted text-muted-foreground"
 					/>
 				</button>
-				<ProductCardBadges discount={discount} />
+				<ProductCardBadges
+					discount={discount}
+					favorite={
+						<FavoriteToggle productId={product.id} productName={product.name} />
+					}
+				/>
 			</div>
 			<CardHeader className="px-3 pt-3 sm:px-4">
+				<ProductBrandLine brandName={product.brand?.name} />
 				<CardTitle>
 					<h2 className="line-clamp-2 font-heading text-sm/snug sm:text-base">
 						<button

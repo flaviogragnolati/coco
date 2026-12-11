@@ -57,15 +57,15 @@ test("a guest picks the people on a combo card and adds every product as its own
 	});
 	await expect(add).toBeEnabled();
 	await add.click();
-	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
+	// Adding says so briefly and leaves the cart panel closed.
+	await expect(
+		page.getByText(/^Agregamos \d+ productos? al carrito\.$/),
+	).toBeVisible();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect
 		.poll(() => storedQuantities(page))
 		.toEqual(TWO_PEOPLE_QUANTITIES);
 
-	await page
-		.getByRole("button", { name: "Cerrar", exact: true })
-		.last()
-		.click();
 	await add.click();
 	await expect
 		.poll(() => storedQuantities(page))

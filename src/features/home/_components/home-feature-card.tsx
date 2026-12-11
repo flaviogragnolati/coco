@@ -48,8 +48,10 @@ export function HomeFeatureCard({
 								userId={userId}
 							/>
 						}
+						isAuthenticated={isAuthenticated}
 						offer={offer}
 						size="hero"
+						userId={userId}
 					/>
 				</HomeOfferQuantityProvider>
 			) : (

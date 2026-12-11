@@ -5,12 +5,11 @@ import {
 	PurchasePanel,
 	usePurchaseQuantity,
 } from "~/features/catalog/_components/purchase-panel";
+import { getCompactPurchaseLabels } from "~/features/catalog/compact-purchase";
 import type { CatalogProductListItem } from "~/shared/common/catalog.types";
+import type { ProductCardHandlers } from "./product-card";
 
-export type CatalogPurchaseHandlers = {
-	onAdd: (product: CatalogProductListItem, quantity: string) => void;
-	onViewInCart: () => void;
-};
+export type CatalogPurchaseHandlers = ProductCardHandlers;
 
 /** Key it by the terms id: the selection belongs to one set of terms. */
 export function CatalogProductPurchase({
@@ -20,7 +19,8 @@ export function CatalogProductPurchase({
 	showDiscount,
 	transferDiscountPercent,
 	onAdd,
-	onViewInCart,
+	onQuantityChange,
+	onRemove,
 }: CatalogPurchaseHandlers & {
 	disabled?: boolean;
 	inCartQuantity: string | null;
@@ -34,11 +34,19 @@ export function CatalogProductPurchase({
 			action={
 				<PurchaseActionButton
 					disabled={disabled}
-					inCart={inCartQuantity !== null}
 					onAdd={() => onAdd(product, quantity)}
-					onViewInCart={onViewInCart}
 				/>
 			}
+			cart={{
+				labels: getCompactPurchaseLabels(
+					product.name,
+					product.terms,
+					product.unit,
+					product,
+				),
+				onQuantityChange: (next) => onQuantityChange(product, next),
+				onRemove: () => onRemove(product),
+			}}
 			disabled={disabled}
 			inCartQuantity={inCartQuantity}
 			onQuantityChange={setQuantity}
