@@ -56,6 +56,12 @@ import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
 import { sortByDate } from "~/features/admin/crud/_lib/crud-list-sort";
 import {
+	formatAttemptRefs,
+	reconcileUnavailableReason,
+	resolvePaymentStatus,
+} from "~/features/admin/crud/payment/payment.mappers";
+import { usePaymentCommands } from "~/features/admin/crud/payment/payment-commands";
+import {
 	formatTransferDiscountPercent,
 	TransferDiscountBreakdownRows,
 } from "~/features/cart/_components/transfer-total";
@@ -70,8 +76,6 @@ import type {
 	MercadoPagoSettings,
 	PaymentAttemptDetail,
 	PaymentAttemptListItem,
-	PaymentAttemptRejectInput,
-	PaymentAttemptSettleInput,
 	PaymentEventDetail,
 	PaymentEventListItem,
 	PaymentProviderConfig,
@@ -85,12 +89,6 @@ import {
 import { TRANSFER_DISCOUNT_MAX_PERCENT } from "~/shared/common/transfer-discount";
 import { api } from "~/trpc/react";
 import { DeclaredTransfersTable } from "./declared-transfers-table";
-import { ExternalAttemptActions } from "./external-attempt-actions";
-import {
-	formatAttemptRefs,
-	reconcileUnavailableReason,
-	resolvePaymentStatus,
-} from "./payment.mappers";
 
 const EXTERNAL_PROVIDER = "external";
 
@@ -122,18 +120,12 @@ function AttemptDetail({
 	attempt,
 	onReconcile,
 	isReconciling,
-	onSettle,
-	isSettling,
-	onReject,
-	isRejecting,
+	onVerify,
 }: {
 	attempt: PaymentAttemptDetail | null;
 	onReconcile: (id: number) => void;
 	isReconciling: boolean;
-	onSettle: (input: PaymentAttemptSettleInput) => void;
-	isSettling: boolean;
-	onReject: (input: PaymentAttemptRejectInput) => void;
-	isRejecting: boolean;
+	onVerify: (attempt: PaymentAttemptDetail) => void;
 }) {
 	if (!attempt) return null;
 
@@ -243,14 +235,11 @@ function AttemptDetail({
 				) : null}
 				{isExternal ? (
 					attempt.status === "pending" ? (
-						<ExternalAttemptActions
-							attempt={attempt}
-							isRejecting={isRejecting}
-							isSettling={isSettling}
-							key={attempt.id}
-							onReject={onReject}
-							onSettle={onSettle}
-						/>
+						<div>
+							<Button onClick={() => onVerify(attempt)} type="button">
+								Verificar transferencia
+							</Button>
+						</div>
 					) : (
 						<p className="text-muted-foreground text-xs">
 							El intento ya no está pendiente: no admite liquidación ni rechazo.
@@ -875,6 +864,7 @@ export function PaymentsAdminClient() {
 	const [providerFilter, setProviderFilter] = useState<ProviderFilter>("all");
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
 	const utils = api.useUtils();
+	const paymentCommands = usePaymentCommands();
 
 	const listInput = useMemo(
 		() => ({
@@ -955,20 +945,6 @@ export function PaymentsAdminClient() {
 			await invalidatePayments();
 		},
 	});
-	const settleMutation = api.admin.payment.settleExternalAttempt.useMutation({
-		onError: (error) => toast.error(error.message),
-		onSuccess: async () => {
-			toast.success("Transferencia acreditada");
-			await invalidatePayments();
-		},
-	});
-	const rejectMutation = api.admin.payment.rejectExternalAttempt.useMutation({
-		onError: (error) => toast.error(error.message),
-		onSuccess: async () => {
-			toast.success("Transferencia rechazada");
-			await invalidatePayments();
-		},
-	});
 	const updateConfigMutation =
 		api.admin.payment.updateProviderConfig.useMutation({
 			onError: (error) => toast.error(error.message),
@@ -995,11 +971,8 @@ export function PaymentsAdminClient() {
 		<AttemptDetail
 			attempt={attemptDetailQuery.data ?? null}
 			isReconciling={reconcileMutation.isPending}
-			isRejecting={rejectMutation.isPending}
-			isSettling={settleMutation.isPending}
 			onReconcile={(id) => reconcileMutation.mutate({ id })}
-			onReject={(input) => rejectMutation.mutate(input)}
-			onSettle={(input) => settleMutation.mutate(input)}
+			onVerify={paymentCommands.settle}
 		/>
 	);
 
@@ -1209,10 +1182,9 @@ export function PaymentsAdminClient() {
 				</TabsList>
 				<TabsContent className="flex flex-col gap-4" value="declared">
 					<DeclaredTransfersTable
-						onSelect={setSelectedAttemptId}
+						onVerify={paymentCommands.settle}
 						search={listInput.search}
 					/>
-					{attemptDetail}
 				</TabsContent>
 				<TabsContent className="flex flex-col gap-4" value="attempts">
 					{attemptsQuery.isLoading ? <CrudLoadingState /> : null}
@@ -1289,6 +1261,7 @@ export function PaymentsAdminClient() {
 					)}
 				</TabsContent>
 			</Tabs>
+			{paymentCommands.dialogs}
 		</CrudPageShell>
 	);
 }

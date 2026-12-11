@@ -11,7 +11,6 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
 import { Field, FieldLabel } from "~/components/ui/field";
@@ -27,27 +26,17 @@ import {
 	CrudLoadingState,
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
-import {
-	buildAnnouncedToast,
-	buildAppliedToast,
-} from "~/features/admin/crud/_lib/fulfillment-effects";
 import { useDebouncedValue } from "~/features/admin/crud/_lib/use-debounced-value";
-import { operationDisclosures } from "~/features/admin/crud/operation/operation.effects";
 import {
 	operationStatusOptions,
 	operationStrategyOptions,
 } from "~/features/admin/crud/operation/operation.mappers";
-import { OperationCancelDialog } from "~/features/admin/crud/operation/operation-cancel-dialog";
-import { OperationCreateDialog } from "~/features/admin/crud/operation/operation-create-dialog";
-import { OperationDeleteDialog } from "~/features/admin/crud/operation/operation-delete-dialog";
+import { useOperationCommands } from "~/features/admin/crud/operation/operation-commands";
 import { OperationDetailDialog } from "~/features/admin/crud/operation/operation-detail-dialog";
-import { OperationRerunDialog } from "~/features/admin/crud/operation/operation-rerun-dialog";
-import { OperationReviewDialog } from "~/features/admin/crud/operation/operation-review-dialog";
 import { OperationTable } from "~/features/admin/crud/operation/operation-table";
+import { useRollOverCommands } from "~/features/admin/crud/operation/roll-over-commands";
 import type { CrudSortDirection } from "~/shared/common/admin-crud/crud.types";
 import type {
-	OperationCommandKey,
-	OperationCreateFormValues,
 	OperationListItem,
 	OperationStatus,
 	OperationStrategy,
@@ -66,7 +55,6 @@ export function OperationsClient({
 	initialReviewId?: number;
 	initialFilters?: { status?: OperationStatus | "all" };
 }) {
-	const utils = api.useUtils();
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(25);
 	const [sortDirection, setSortDirection] = useState<CrudSortDirection>("desc");
@@ -77,17 +65,20 @@ export function OperationsClient({
 	const [strategy, setStrategy] = useState<OperationStrategy | "all">("all");
 	const [diagnosticState, setDiagnosticState] =
 		useState<DiagnosticState>("all");
-	const [createOpen, setCreateOpen] = useState(false);
 	const [selectedOperationId, setSelectedOperationId] = useState<number | null>(
 		initialDetailId ?? null,
 	);
-	const [reviewOperationId, setReviewOperationId] = useState<number | null>(
-		initialReviewId ?? null,
-	);
-	const [command, setCommand] = useState<{
-		id: number;
-		key: OperationCommandKey;
-	} | null>(null);
+
+	// The detail follows the operation a command leaves behind: the one it acted
+	// on, the different one `rerun` may return, or none once it is deleted.
+	const commands = useOperationCommands({
+		initialReviewId,
+		onNewOperation: setSelectedOperationId,
+		onExecuted: setSelectedOperationId,
+		onCancelled: setSelectedOperationId,
+		onDeleted: () => setSelectedOperationId(null),
+	});
+	const rollOverCommands = useRollOverCommands();
 
 	const debouncedSearch = useDebouncedValue(searchTerm, 250);
 
@@ -128,121 +119,13 @@ export function OperationsClient({
 
 	const operationsQuery = api.admin.operation.list.useQuery(listInput);
 	const statsQuery = api.admin.operation.getStats.useQuery();
-	const destinationsQuery = api.admin.destination.list.useQuery({
-		includeDeleted: true,
-	});
 	const detailQuery = api.admin.operation.getById.useQuery(
 		{ id: selectedOperationId ?? 0 },
 		{ enabled: selectedOperationId !== null },
 	);
 
-	// Commands act on the row or on the open detail; both resolve through the same
-	// `getById` query, which react-query dedupes when the two ids agree.
-	const commandDetailQuery = api.admin.operation.getById.useQuery(
-		{ id: command?.id ?? 0 },
-		{ enabled: command !== null },
-	);
-
-	const invalidateOperationQueries = async () => {
-		await Promise.all([
-			utils.admin.operation.list.invalidate(),
-			utils.admin.operation.getStats.invalidate(),
-			utils.admin.operation.getById.invalidate(),
-			// Compensation cancels the operation's supplier orders and reopens the
-			// roll overs it consumed.
-			utils.admin.supplierOrder.invalidate(),
-		]);
-	};
-
-	// Creating no longer executes: it produces a draft and hands it straight to the
-	// review, which is the only path to execution (ADR 0006).
-	const createMutation = api.admin.operation.createDraft.useMutation({
-		onSuccess: async (operation) => {
-			const { title, description } = buildAnnouncedToast(
-				"Borrador creado",
-				operationDisclosures.createDraft,
-				{ operation },
-			);
-			toast.success(title, { description });
-			setCreateOpen(false);
-			setReviewOperationId(operation.id);
-			await invalidateOperationQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo crear el borrador");
-		},
-	});
-
-	const closeCommand = (open: boolean) => {
-		if (!open) setCommand(null);
-	};
-
-	const cancelMutation = api.admin.operation.cancel.useMutation({
-		// The compensation reports what it actually cancelled and reopened; the
-		// consumed roll overs belong to other operations, so only the server knows.
-		onSuccess: async (result) => {
-			const { title, description } = buildAppliedToast(
-				"Operación cancelada",
-				result.applied,
-			);
-			toast.success(title, { description });
-			setCommand(null);
-			setSelectedOperationId(result.detail.id);
-			await invalidateOperationQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo cancelar la operación");
-		},
-	});
-
-	const rerunMutation = api.admin.operation.rerun.useMutation({
-		// `rerun` may return a *different* operation than the one acted on — the
-		// selection follows the result, which is the point of the compound command.
-		onSuccess: async (operation) => {
-			toast.success("Operación reejecutada", {
-				description: `${operation.code} · ${operation.lotCount} lote(s) · ${operation.supplierOrderCount} orden(es) · asignada ${operation.assignedQuantity} · rollover ${operation.rollOverQuantity}`,
-			});
-			setCommand(null);
-			setSelectedOperationId(operation.id);
-			await invalidateOperationQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo reejecutar la operación");
-		},
-	});
-
-	const removeMutation = api.admin.operation.remove.useMutation({
-		onSuccess: async () => {
-			toast.success("Operación eliminada", {
-				description: "La demanda que agrupaba entra en la próxima operación",
-			});
-			setCommand(null);
-			setSelectedOperationId(null);
-			await invalidateOperationQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo eliminar la operación");
-		},
-	});
-
-	const handleCreate = (values: OperationCreateFormValues) => {
-		createMutation.mutate(values);
-	};
-
 	const handleView = (operation: OperationListItem) => {
 		setSelectedOperationId(operation.id);
-	};
-
-	const handleCommand = (
-		operation: { id: number },
-		key: OperationCommandKey,
-	) => {
-		// `execute` has no dialog of its own — it *is* the review.
-		if (key === "execute") {
-			setReviewOperationId(operation.id);
-			return;
-		}
-		setCommand({ id: operation.id, key });
 	};
 
 	const renderTable = () => {
@@ -272,7 +155,7 @@ export function OperationsClient({
 
 		return (
 			<OperationTable
-				onCommand={handleCommand}
+				onCommand={(operation, key) => commands.run(key, operation.id)}
 				onView={handleView}
 				operations={operations}
 			/>
@@ -282,7 +165,7 @@ export function OperationsClient({
 	return (
 		<CrudPageShell
 			actions={
-				<Button onClick={() => setCreateOpen(true)} variant="highlight">
+				<Button onClick={commands.create} variant="highlight">
 					<PlusIcon data-icon="inline-start" />
 					Nueva operación
 				</Button>
@@ -451,77 +334,22 @@ export function OperationsClient({
 				{renderTable()}
 			</section>
 
-			<OperationCreateDialog
-				destinations={destinationsQuery.data ?? []}
-				isLoadingDestinations={destinationsQuery.isLoading}
-				isSubmitting={createMutation.isPending}
-				onOpenChange={setCreateOpen}
-				onSubmit={handleCreate}
-				open={createOpen}
-			/>
-
-			<OperationReviewDialog
-				destinations={destinationsQuery.data ?? []}
-				onDiscard={(id) => {
-					setReviewOperationId(null);
-					setCommand({ id, key: "delete" });
-				}}
-				onExecuted={async (id) => {
-					setSelectedOperationId(id);
-					await invalidateOperationQueries();
-				}}
-				onOpenChange={(open) => {
-					if (!open) setReviewOperationId(null);
-				}}
-				open={reviewOperationId !== null}
-				operationId={reviewOperationId}
-			/>
-
 			<OperationDetailDialog
 				errorMessage={detailQuery.error?.message}
 				isLoading={detailQuery.isPending && selectedOperationId !== null}
-				onCommand={handleCommand}
+				onCommand={(operation, key) => commands.run(key, operation.id)}
 				onOpenChange={(open) => {
 					if (!open) setSelectedOperationId(null);
 				}}
+				onResolveRollOver={(rollOver) =>
+					rollOverCommands.resolve(rollOver.id, rollOver)
+				}
 				open={selectedOperationId !== null}
 				operation={detailQuery.data}
 			/>
 
-			<OperationCancelDialog
-				isSubmitting={cancelMutation.isPending}
-				onOpenChange={closeCommand}
-				onSubmit={({ reason }) => {
-					if (!command) return;
-					cancelMutation.mutate({ id: command.id, reason });
-				}}
-				open={command?.key === "cancel"}
-				operation={commandDetailQuery.data}
-			/>
-
-			<OperationRerunDialog
-				destinations={destinationsQuery.data ?? []}
-				isLoadingDestinations={destinationsQuery.isLoading}
-				isSubmitting={rerunMutation.isPending}
-				onOpenChange={closeCommand}
-				onSubmit={(values) => {
-					if (!command) return;
-					rerunMutation.mutate({ id: command.id, ...values });
-				}}
-				open={command?.key === "rerun"}
-				operation={commandDetailQuery.data}
-			/>
-
-			<OperationDeleteDialog
-				isSubmitting={removeMutation.isPending}
-				onOpenChange={closeCommand}
-				onSubmit={() => {
-					if (!command) return;
-					removeMutation.mutate({ id: command.id });
-				}}
-				open={command?.key === "delete"}
-				operation={commandDetailQuery.data}
-			/>
+			{commands.dialogs}
+			{rollOverCommands.dialogs}
 		</CrudPageShell>
 	);
 }

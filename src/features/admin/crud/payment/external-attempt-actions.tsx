@@ -21,7 +21,7 @@ import { Select } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
 import { DetailSection } from "~/features/admin/crud/_components/crud-detail";
 import type {
-	PaymentAttemptDetail,
+	PaymentAttemptListItem,
 	PaymentAttemptRejectInput,
 	PaymentAttemptSettleInput,
 } from "~/shared/common/admin-crud/payment.types";
@@ -40,9 +40,9 @@ import {
 } from "~/shared/common/transfer-rejection";
 
 /**
- * Confirm or reject a transfer, only while the attempt is `pending`: a
- * successful action refetches the detail with its new status, which is what
- * clears these inputs (ADR 0010 — an external payment is settled by hand).
+ * Confirm or reject a transfer, only while the attempt is `pending`; the
+ * inputs live as long as this is mounted, so the owner unmounts it after a
+ * successful action (ADR 0010 — an external payment is settled by hand).
  * Confirming records when the money reached the bank, which places the demand
  * in its weekly closing (ADR 0016).
  */
@@ -53,7 +53,7 @@ export function ExternalAttemptActions({
 	onReject,
 	isRejecting,
 }: {
-	attempt: PaymentAttemptDetail;
+	attempt: PaymentAttemptListItem;
 	onSettle: (input: PaymentAttemptSettleInput) => void;
 	isSettling: boolean;
 	onReject: (input: PaymentAttemptRejectInput) => void;
@@ -74,7 +74,7 @@ function SettleSection({
 	disabled,
 	onSettle,
 }: {
-	attempt: PaymentAttemptDetail;
+	attempt: PaymentAttemptListItem;
 	disabled: boolean;
 	onSettle: (input: PaymentAttemptSettleInput) => void;
 }) {
@@ -187,7 +187,7 @@ function RejectSection({
 	disabled,
 	onReject,
 }: {
-	attempt: PaymentAttemptDetail;
+	attempt: PaymentAttemptListItem;
 	disabled: boolean;
 	onReject: (input: PaymentAttemptRejectInput) => void;
 }) {

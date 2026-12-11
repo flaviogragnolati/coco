@@ -7,7 +7,6 @@ import {
 	RotateCcwIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 
 import {
 	Accordion,
@@ -66,7 +65,6 @@ import {
 	rollOverStageLabelMap,
 	rollOverStatusConfig,
 } from "./operation.mappers";
-import { RollOverResolveDialog } from "./roll-over-resolve-dialog";
 
 type OperationRollOver = OperationDetail["rollOvers"][number];
 
@@ -486,6 +484,7 @@ export function OperationDetailDialog({
 	errorMessage,
 	onOpenChange,
 	onCommand,
+	onResolveRollOver,
 }: {
 	open: boolean;
 	operation?: OperationDetail;
@@ -493,11 +492,8 @@ export function OperationDetailDialog({
 	errorMessage?: string;
 	onOpenChange: (open: boolean) => void;
 	onCommand: (operation: OperationDetail, key: OperationCommandKey) => void;
+	onResolveRollOver: (rollOver: OperationRollOver) => void;
 }) {
-	const [resolveTarget, setResolveTarget] = useState<OperationRollOver | null>(
-		null,
-	);
-
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-6xl">
@@ -522,7 +518,7 @@ export function OperationDetailDialog({
 					<CrudErrorState message={errorMessage} />
 				) : operation ? (
 					<DetailBody
-						onResolveRollOver={setResolveTarget}
+						onResolveRollOver={onResolveRollOver}
 						operation={operation}
 					/>
 				) : null}
@@ -543,22 +539,6 @@ export function OperationDetailDialog({
 						Cerrar
 					</Button>
 				</DialogFooter>
-
-				<RollOverResolveDialog
-					onOpenChange={(nextOpen) => {
-						if (!nextOpen) setResolveTarget(null);
-					}}
-					open={resolveTarget !== null}
-					rollOver={
-						resolveTarget
-							? {
-									id: resolveTarget.id,
-									quantity: resolveTarget.quantity,
-									cartItemCode: resolveTarget.cartItem.code,
-								}
-							: undefined
-					}
-				/>
 			</DialogContent>
 		</Dialog>
 	);

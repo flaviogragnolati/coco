@@ -1,19 +1,20 @@
 "use client";
 
 import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
 	CrudEmptyState,
 	CrudErrorState,
 	CrudLoadingState,
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudTable } from "~/features/admin/crud/_components/crud-table";
+import { reportedBeforeClosing } from "~/features/admin/crud/payment/payment.mappers";
 import type { CrudColumn } from "~/shared/common/admin-crud/crud.types";
 import type { PaymentAttemptListItem } from "~/shared/common/admin-crud/payment.types";
 import { formatCurrency } from "~/shared/common/commerce.helpers";
 import { BUSINESS_TZ, formatDateTimeShort } from "~/shared/common/date.helpers";
 import { transferReference } from "~/shared/common/order-number";
 import { api } from "~/trpc/react";
-import { reportedBeforeClosing } from "./payment.mappers";
 
 const closingDayFormatter = new Intl.DateTimeFormat("es-AR", {
 	day: "2-digit",
@@ -23,14 +24,14 @@ const closingDayFormatter = new Intl.DateTimeFormat("es-AR", {
 
 /**
  * Transfers customers reported and nobody checked yet, oldest report first.
- * A row opens the attempt below, where it is confirmed or rejected.
+ * Each row hands its attempt over to be confirmed or rejected.
  */
 export function DeclaredTransfersTable({
 	search,
-	onSelect,
+	onVerify,
 }: {
 	search: string | undefined;
-	onSelect: (attemptId: number) => void;
+	onVerify: (attempt: PaymentAttemptListItem) => void;
 }) {
 	const listQuery = api.admin.payment.listAttempts.useQuery({
 		declaredOnly: true,
@@ -106,6 +107,15 @@ export function DeclaredTransfersTable({
 				</span>
 			),
 		},
+		{
+			key: "actions",
+			header: "",
+			cell: (item) => (
+				<Button onClick={() => onVerify(item)} size="sm" type="button">
+					Verificar
+				</Button>
+			),
+		},
 	];
 
 	if (listQuery.isLoading) return <CrudLoadingState />;
@@ -126,7 +136,6 @@ export function DeclaredTransfersTable({
 			columns={columns}
 			getRowKey={(item) => item.id}
 			items={listQuery.data}
-			onRowClick={(item) => onSelect(item.id)}
 		/>
 	);
 }

@@ -8,7 +8,6 @@ import {
 	TruckIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
 import { Field, FieldLabel } from "~/components/ui/field";
@@ -25,32 +24,15 @@ import {
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
 import {
-	buildAnnouncedToast,
-	buildAppliedToast,
-} from "~/features/admin/crud/_lib/fulfillment-effects";
-import type { CommandDisclosure } from "~/features/admin/crud/_lib/fulfillment-effects.types";
-import {
-	type ShipmentDisclosureContext,
-	shipmentDisclosures,
-} from "~/features/admin/crud/shipment/shipment.effects";
-import {
 	shipmentStatusOptions,
 	shipmentTypeOptions,
 } from "~/features/admin/crud/shipment/shipment.mappers";
-import { ShipmentAddPackagesDialog } from "~/features/admin/crud/shipment/shipment-add-packages-dialog";
-import { ShipmentCreateEndUserDialog } from "~/features/admin/crud/shipment/shipment-create-end-user-dialog";
-import { ShipmentDeliverDialog } from "~/features/admin/crud/shipment/shipment-deliver-dialog";
+import { useShipmentCommands } from "~/features/admin/crud/shipment/shipment-commands";
 import { ShipmentDetailDialog } from "~/features/admin/crud/shipment/shipment-detail-dialog";
-import { ShipmentDispatchDialog } from "~/features/admin/crud/shipment/shipment-dispatch-dialog";
-import { ShipmentExceptionDialog } from "~/features/admin/crud/shipment/shipment-exception-dialog";
-import { ShipmentReceiveDialog } from "~/features/admin/crud/shipment/shipment-receive-dialog";
-import { ShipmentRecoverDialog } from "~/features/admin/crud/shipment/shipment-recover-dialog";
-import { ShipmentRetryDialog } from "~/features/admin/crud/shipment/shipment-retry-dialog";
 import { ShipmentTable } from "~/features/admin/crud/shipment/shipment-table";
 import type { CrudSortDirection } from "~/shared/common/admin-crud/crud.types";
 import type { DiagnosticState } from "~/shared/common/admin-crud/operational-diagnostic.types";
 import type {
-	ShipmentCommandKey,
 	ShipmentListItem,
 	ShipmentStatus,
 	ShipmentType,
@@ -100,14 +82,11 @@ export function ShipmentsClient({
 	const [selectedShipmentId, setSelectedShipmentId] = useState<number | null>(
 		initialDetailId ?? null,
 	);
-	const [openCommand, setOpenCommand] = useState<ShipmentCommandKey | null>(
-		null,
-	);
-	// `createEndUser` is not a command on a selected shipment, so it lives outside
-	// the `openCommand` machinery.
-	const [createOpen, setCreateOpen] = useState(false);
-
-	const utils = api.useUtils();
+	// `retry` and `createEndUser` return a different shipment; the selection has to
+	// follow it or the operator stays on the record the command left behind.
+	const commands = useShipmentCommands({
+		onNewShipment: setSelectedShipmentId,
+	});
 
 	const updateFilter = <T,>(setter: (value: T) => void, value: T) => {
 		setter(value);
@@ -166,130 +145,6 @@ export function ShipmentsClient({
 		{ enabled: selectedShipmentId !== null },
 	);
 
-	// Every one of these commands moves package, lot and supplier-order records too,
-	// so the neighbouring caches have to drop or those pages keep showing stale rows.
-	const invalidateShipmentQueries = async () => {
-		await Promise.all([
-			utils.admin.shipment.invalidate(),
-			utils.admin.package.invalidate(),
-			utils.admin.supplierOrder.invalidate(),
-			utils.admin.lot.invalidate(),
-			utils.admin.operation.invalidate(),
-		]);
-	};
-
-	/**
-	 * The pure-ladder commands report the effects they announced, resolved against
-	 * the detail the dialog was showing: a successful one performed exactly that
-	 * cascade by construction.
-	 */
-	const commandOptions = (
-		successMessage: string,
-		failureMessage: string,
-		disclosure: CommandDisclosure<ShipmentDisclosureContext>,
-	) => ({
-		onSuccess: async () => {
-			const { title, description } = buildAnnouncedToast(
-				successMessage,
-				disclosure,
-				{ shipment: detailQuery.data },
-			);
-			toast.success(title, { description });
-			setOpenCommand(null);
-			await invalidateShipmentQueries();
-		},
-		onError: (error: { message: string }) => {
-			toast.error(error.message || failureMessage);
-		},
-	});
-
-	const dispatchMutation = api.admin.shipment.dispatch.useMutation(
-		commandOptions(
-			"Envío despachado",
-			"No se pudo despachar el envío",
-			shipmentDisclosures.dispatch,
-		),
-	);
-	const receiveMutation = api.admin.shipment.receive.useMutation({
-		onSuccess: async (result) => {
-			const { title, description } = buildAppliedToast(
-				"Envío recibido",
-				result.applied,
-			);
-			toast.success(title, { description });
-			setOpenCommand(null);
-			await invalidateShipmentQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo recibir el envío");
-		},
-	});
-	const markDelayedMutation = api.admin.shipment.markDelayed.useMutation(
-		commandOptions(
-			"Envío demorado",
-			"No se pudo demorar el envío",
-			shipmentDisclosures.markDelayed,
-		),
-	);
-	const markFailedMutation = api.admin.shipment.markFailed.useMutation(
-		commandOptions(
-			"Envío marcado como fallido",
-			"No se pudo marcar el envío",
-			shipmentDisclosures.markFailed,
-		),
-	);
-	const recoverMutation = api.admin.shipment.recover.useMutation(
-		commandOptions(
-			"Envío recuperado",
-			"No se pudo recuperar el envío",
-			shipmentDisclosures.recover,
-		),
-	);
-	const deliverMutation = api.admin.shipment.deliver.useMutation(
-		commandOptions(
-			"Envío entregado",
-			"No se pudo entregar el envío",
-			shipmentDisclosures.deliver,
-		),
-	);
-	const addPackagesMutation = api.admin.shipment.addPackages.useMutation(
-		commandOptions(
-			"Paquetes agregados",
-			"No se pudieron agregar los paquetes",
-			shipmentDisclosures.addPackages,
-		),
-	);
-	const createEndUserMutation = api.admin.shipment.createEndUser.useMutation({
-		// Like `retry`, this returns a shipment the current selection does not
-		// describe — the selection has to follow the result id.
-		onSuccess: async (result) => {
-			toast.success("Envío al cliente creado", {
-				description: `${result.internalCode} · ${result.packageCount} paquete(s) · ${result.transportedQuantity}`,
-			});
-			setCreateOpen(false);
-			setSelectedShipmentId(result.id);
-			await invalidateShipmentQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo crear el envío");
-		},
-	});
-	const retryMutation = api.admin.shipment.retry.useMutation({
-		// `retry` returns a *different* shipment; the selection has to follow the
-		// result id or the operator stays on the emptied failed one.
-		onSuccess: async (result) => {
-			toast.success("Envío reintentado", {
-				description: `${result.internalCode} · ${result.packageCount} paquete(s) reasignado(s)`,
-			});
-			setOpenCommand(null);
-			setSelectedShipmentId(result.id);
-			await invalidateShipmentQueries();
-		},
-		onError: (error) => {
-			toast.error(error.message || "No se pudo reintentar el envío");
-		},
-	});
-
 	const clearFilters = () => {
 		setSearchTerm("");
 		setStatus("all");
@@ -330,8 +185,6 @@ export function ShipmentsClient({
 		);
 	};
 
-	const detail = detailQuery.data;
-
 	const idFilters = [
 		["shipmentId", "ID de envío", shipmentId, setShipmentId],
 		[
@@ -348,7 +201,7 @@ export function ShipmentsClient({
 			// `createEndUser` has no owning row, so it is a page-level action — every
 			// other shipment command hangs off a detail footer.
 			actions={
-				<Button onClick={() => setCreateOpen(true)} size="sm">
+				<Button onClick={() => commands.createEndUser()} size="sm">
 					Nuevo envío al cliente
 				</Button>
 			}
@@ -562,7 +415,11 @@ export function ShipmentsClient({
 			<ShipmentDetailDialog
 				errorMessage={detailQuery.error?.message}
 				isLoading={detailQuery.isFetching}
-				onAction={setOpenCommand}
+				onAction={(command) => {
+					if (selectedShipmentId !== null) {
+						commands.run(command, selectedShipmentId);
+					}
+				}}
 				onOpenChange={(open) => {
 					if (!open) setSelectedShipmentId(null);
 				}}
@@ -570,103 +427,7 @@ export function ShipmentsClient({
 				shipment={detailQuery.data}
 			/>
 
-			<ShipmentDispatchDialog
-				isSubmitting={dispatchMutation.isPending}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={() => {
-					if (detail) dispatchMutation.mutate({ id: detail.id });
-				}}
-				open={openCommand === "dispatch"}
-				shipment={detail}
-			/>
-
-			<ShipmentReceiveDialog
-				isSubmitting={receiveMutation.isPending}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={(values) => receiveMutation.mutate(values)}
-				open={openCommand === "receive"}
-				shipment={detail}
-			/>
-
-			<ShipmentExceptionDialog
-				isSubmitting={
-					markDelayedMutation.isPending || markFailedMutation.isPending
-				}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={({ reason }) => {
-					if (!detail) return;
-					const mutation =
-						openCommand === "markFailed"
-							? markFailedMutation
-							: markDelayedMutation;
-					mutation.mutate({ id: detail.id, reason });
-				}}
-				open={openCommand === "markDelayed" || openCommand === "markFailed"}
-				shipment={detail}
-				target={openCommand === "markFailed" ? "failed" : "delayed"}
-			/>
-
-			<ShipmentRecoverDialog
-				isSubmitting={recoverMutation.isPending}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={({ notes }) => {
-					if (detail) recoverMutation.mutate({ id: detail.id, notes });
-				}}
-				open={openCommand === "recover"}
-				shipment={detail}
-			/>
-
-			<ShipmentDeliverDialog
-				isSubmitting={deliverMutation.isPending}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={({ notes }) =>
-					deliverMutation.mutate({ id: detailQuery.data?.id ?? 0, notes })
-				}
-				open={openCommand === "deliver"}
-				shipment={detailQuery.data}
-			/>
-
-			<ShipmentAddPackagesDialog
-				isSubmitting={addPackagesMutation.isPending}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={({ packageIds }) =>
-					addPackagesMutation.mutate({
-						id: detailQuery.data?.id ?? 0,
-						packageIds,
-					})
-				}
-				open={openCommand === "addPackages"}
-				shipment={detailQuery.data}
-			/>
-
-			<ShipmentCreateEndUserDialog
-				isSubmitting={createEndUserMutation.isPending}
-				onOpenChange={setCreateOpen}
-				onSubmit={(values) => createEndUserMutation.mutate(values)}
-				open={createOpen}
-			/>
-
-			<ShipmentRetryDialog
-				isSubmitting={retryMutation.isPending}
-				onOpenChange={(open) => {
-					if (!open) setOpenCommand(null);
-				}}
-				onSubmit={(values) => retryMutation.mutate(values)}
-				open={openCommand === "retry"}
-				shipment={detail}
-			/>
+			{commands.dialogs}
 		</CrudPageShell>
 	);
 }

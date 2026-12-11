@@ -22,7 +22,7 @@ import {
 	CrudLoadingState,
 } from "~/features/admin/crud/_components/crud-state";
 import { CrudStatsCards } from "~/features/admin/crud/_components/crud-stats-cards";
-import { RollOverResolveDialog } from "~/features/admin/crud/operation/roll-over-resolve-dialog";
+import { useRollOverCommands } from "~/features/admin/crud/operation/roll-over-commands";
 import {
 	rollOverStageOptions,
 	rollOverStatusOptions,
@@ -30,7 +30,6 @@ import {
 import { RollOverTable } from "~/features/admin/crud/roll-over/roll-over-table";
 import type { CrudSortDirection } from "~/shared/common/admin-crud/crud.types";
 import type {
-	RollOverListItem,
 	RollOverStage,
 	RollOverStatus,
 } from "~/shared/common/admin-crud/roll-over.types";
@@ -68,7 +67,7 @@ export function RollOversClient({
 	const [cartItemId, setCartItemId] = useState("");
 	const [createdFrom, setCreatedFrom] = useState("");
 	const [createdTo, setCreatedTo] = useState("");
-	const [resolving, setResolving] = useState<RollOverListItem | null>(null);
+	const commands = useRollOverCommands();
 
 	const updateFilter = <T,>(setter: (value: T) => void, value: T) => {
 		setter(value);
@@ -140,7 +139,12 @@ export function RollOversClient({
 			);
 		}
 
-		return <RollOverTable onResolve={setResolving} rollOvers={rollOvers} />;
+		return (
+			<RollOverTable
+				onResolve={(rollOver) => commands.resolve(rollOver.id, rollOver)}
+				rollOvers={rollOvers}
+			/>
+		);
 	};
 
 	const idFilters = [
@@ -305,21 +309,7 @@ export function RollOversClient({
 				{renderTable()}
 			</section>
 
-			<RollOverResolveDialog
-				onOpenChange={(open) => {
-					if (!open) setResolving(null);
-				}}
-				open={resolving !== null}
-				rollOver={
-					resolving
-						? {
-								id: resolving.id,
-								quantity: resolving.quantity,
-								cartItemCode: resolving.cartItem.code,
-							}
-						: undefined
-				}
-			/>
+			{commands.dialogs}
 		</CrudPageShell>
 	);
 }
