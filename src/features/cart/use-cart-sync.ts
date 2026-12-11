@@ -74,7 +74,7 @@ export function useCartSync({ isAuthenticated, userId }: UseCartSyncOptions) {
 		// Every error must settle the bootstrap: leaving it unfinished would hang
 		// every screen gated on it.
 		onError(error) {
-			const message = error.message || "No se pudo sincronizar tu pedido";
+			const message = error.message || "No se pudo sincronizar tu carrito";
 			toast.error(message);
 
 			if (error.data?.code === "PRECONDITION_FAILED") {
@@ -224,7 +224,7 @@ export function useCartActions({
 
 	const setItemMutation = api.cart.setItemQuantity.useMutation({
 		onError(error) {
-			toast.error(error.message || "No se pudo actualizar tu pedido");
+			toast.error(error.message || "No se pudo actualizar tu carrito");
 			restoreServerCart();
 		},
 		onSuccess: applyOutput,
@@ -240,11 +240,11 @@ export function useCartActions({
 
 	const clearMutation = api.cart.clear.useMutation({
 		onError(error) {
-			toast.error(error.message || "No se pudo vaciar tu pedido");
+			toast.error(error.message || "No se pudo vaciar tu carrito");
 		},
 		onSuccess(output) {
 			applyOutput(output);
-			toast.success("Pedido vaciado");
+			toast.success("Carrito vaciado");
 		},
 	});
 
@@ -260,7 +260,7 @@ export function useCartActions({
 
 	const addComboMutation = api.cart.addCombo.useMutation({
 		onError(error) {
-			toast.error(error.message || "No se pudo sumar el combo");
+			toast.error(error.message || "No se pudo agregar el combo al carrito");
 		},
 		onSuccess(output) {
 			const wasWaiting =
@@ -285,7 +285,7 @@ export function useCartActions({
 			upsertItem(item);
 
 			if (!isAuthenticated || !userId) {
-				toast.success("Producto agregado a tu pedido");
+				toast.success("Agregado al carrito");
 				return;
 			}
 
@@ -360,7 +360,7 @@ export function useCartActions({
 			removeLocalItem(productClientTermsId);
 
 			if (!isAuthenticated || !userId) {
-				toast.info("Producto quitado de tu pedido");
+				toast.info("Producto quitado del carrito");
 				return;
 			}
 
@@ -373,7 +373,7 @@ export function useCartActions({
 		clearLocalCart();
 
 		if (!isAuthenticated || !userId) {
-			toast.info("Pedido vaciado");
+			toast.info("Carrito vaciado");
 			return;
 		}
 

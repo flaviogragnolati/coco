@@ -75,9 +75,7 @@ test("the catalog header speaks of your weekly order, never of wholesale", async
 		})
 		.first();
 	await expect(
-		header.getByText(
-			"Elegí lo que necesitás y sumalo a tu pedido de la semana.",
-		),
+		header.getByText("Elegí lo que necesitás y agregalo al carrito."),
 	).toBeVisible();
 	await expect(
 		header.getByText("Seleccionamos productos de primera calidad."),
@@ -85,7 +83,7 @@ test("the catalog header speaks of your weekly order, never of wholesale", async
 	await expect(header).not.toContainText(/mayorist|al por mayor/i);
 	await expect(page.locator("meta[name='description']")).toHaveAttribute(
 		"content",
-		"Explorá productos y armá tu pedido de la semana.",
+		"Explorá productos y armá tu carrito de la semana.",
 	);
 });
 
@@ -123,7 +121,9 @@ test("the hero links only to the catalog, the scenes explain how it works and th
 		"The current fixture has no active home offers.",
 	);
 	test.skip(
-		(await band.getByRole("button", { name: "Sumar combo" }).count()) > 0,
+		(await band
+			.getByRole("button", { name: "Agregar el combo al carrito" })
+			.count()) > 0,
 		"The band holds a combo; the seed leaves it to the ranking's top product.",
 	);
 
@@ -132,7 +132,7 @@ test("the hero links only to the catalog, the scenes explain how it works and th
 		.getAttribute("href");
 	expect(spotlightHref).toMatch(/^\/products\?product=\d+$/);
 	await expect(
-		band.getByRole("button", { name: "Sumar al pedido", exact: true }),
+		band.getByRole("button", { name: "Agregar al carrito", exact: true }),
 	).toBeVisible();
 	// The photo sits beside the title, not over it.
 	const photoBox = await band
@@ -220,14 +220,14 @@ test("mobile navigation keeps purchase and public anchors accessible", async ({
 	).toHaveAttribute("href", "/#preguntas-frecuentes");
 });
 
-// The spotlight's card keeps "Sumar al pedido" and "Ver en tu pedido"; the grid's
+// The spotlight's card keeps "Agregar al carrito" and "Ver en el carrito"; the grid's
 // compact cards are covered by home-offer-quantity.spec.ts.
 test("adding the spotlight offer opens the mini-cart without duplicating its quantity", async ({
 	page,
 }) => {
 	await page.goto("/");
 	const add = page
-		.getByRole("button", { name: "Sumar al pedido", exact: true })
+		.getByRole("button", { name: "Agregar al carrito", exact: true })
 		.first();
 	test.skip(
 		(await add.count()) === 0,
@@ -244,7 +244,7 @@ test("adding the spotlight offer opens the mini-cart without duplicating its qua
 		.last()
 		.click();
 	const view = page
-		.getByRole("button", { name: "Ver en tu pedido", exact: true })
+		.getByRole("button", { name: "Ver en el carrito", exact: true })
 		.first();
 	await expect(view).toBeVisible();
 	await page.reload();

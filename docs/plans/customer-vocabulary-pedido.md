@@ -1,5 +1,7 @@
 # Plan: "pedido" en toda la tienda del cliente (sin "carrito")
 
+> **Revertido el 2026-12-11** por `qa-2026-12-recorrido-compra.md` (WP0): lo que se arma vuelve a ser "carrito" y "pedido" queda para lo confirmado.
+
 > **Status:** Implemented 2026-10-09 (see Execution record) — simple grill 2026-10-09. Source: follow-up "ticket de vocabulario" opened by #79 in `docs/plans/qa-open-tickets-2026-10-report.md`. Decisions confirmed by Flavio.
 
 ## Objective

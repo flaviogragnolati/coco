@@ -10,7 +10,7 @@ async function cartQuantities(page: Page) {
 }
 
 async function closeMiniCart(page: Page) {
-	await expect(page.getByRole("dialog", { name: "Tu pedido" })).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
 	await page
 		.getByRole("button", { name: "Cerrar", exact: true })
 		.last()
@@ -24,7 +24,7 @@ test("a catalog card adds its minimum and then edits the quantity in the order",
 	await page.goto("/products");
 	await expect(page.locator("main [data-slot='skeleton']")).toHaveCount(0);
 	const add = page
-		.getByRole("button", { name: /^Sumar .+ a tu pedido$/ })
+		.getByRole("button", { name: /^Agregar .+ al carrito$/ })
 		.first();
 	test.skip(
 		(await add.count()) === 0,
@@ -33,8 +33,8 @@ test("a catalog card adds its minimum and then edits the quantity in the order",
 	// The buttons stay disabled until the cart store hydrates.
 	await expect(add).toBeEnabled();
 	const name = ((await add.getAttribute("aria-label")) ?? "")
-		.replace(/^Sumar /, "")
-		.replace(/ a tu pedido$/, "");
+		.replace(/^Agregar /, "")
+		.replace(/ al carrito$/, "");
 	const card = page.locator("main [data-slot='card']").filter({
 		has: page.getByRole("heading", { name, exact: true }),
 	});
@@ -68,7 +68,7 @@ test("a catalog card adds its minimum and then edits the quantity in the order",
 	await page.reload();
 	await expect(quantity).toHaveValue(minimum);
 
-	const more = card.getByRole("button", { name: /^Sumar .+ más de / });
+	const more = card.getByRole("button", { name: /^Agregar .+ más de / });
 	await expect(more).toBeVisible();
 	if (await more.isEnabled()) {
 		await more.click();
@@ -85,7 +85,7 @@ test("only a weighed product names its unit inside the quantity field", async ({
 }) => {
 	await page.goto("/products");
 	await expect(page.locator("main [data-slot='skeleton']")).toHaveCount(0);
-	const adds = page.getByRole("button", { name: /^Sumar .+ a tu pedido$/ });
+	const adds = page.getByRole("button", { name: /^Agregar .+ al carrito$/ });
 	test.skip(
 		(await adds.count()) === 0,
 		"The current fixture has no catalog products.",
@@ -226,9 +226,9 @@ test("on a phone the product description sits under the title, above the photo, 
 	}
 
 	await dialog
-		.getByRole("button", { name: "Sumar al pedido", exact: true })
+		.getByRole("button", { name: "Agregar al carrito", exact: true })
 		.click();
-	const miniCart = page.getByRole("dialog", { name: "Tu pedido" });
+	const miniCart = page.getByRole("dialog", { name: "Tu carrito" });
 	await expect(
 		miniCart.getByRole("button", { name: /^Quitar / }),
 	).not.toHaveCount(0);

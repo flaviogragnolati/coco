@@ -17,7 +17,7 @@ async function storedQuantities(page: Page) {
 }
 
 async function closeMiniCart(page: Page) {
-	await expect(page.getByRole("dialog", { name: "Tu pedido" })).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
 	await page
 		.getByRole("button", { name: "Cerrar", exact: true })
 		.last()
@@ -74,13 +74,13 @@ for (const viewport of [
 	});
 }
 
-test("on a phone, Sumar adds the minimum and the card edits it down to the trash can", async ({
+test("on a phone, Agregar adds the minimum and the card edits it down to the trash can", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
 	await openCatalog(page);
 	const add = page
-		.getByRole("button", { name: /^Sumar .+ a tu pedido$/ })
+		.getByRole("button", { name: /^Agregar .+ al carrito$/ })
 		.first();
 	test.skip(
 		(await add.count()) === 0,
@@ -89,13 +89,13 @@ test("on a phone, Sumar adds the minimum and the card edits it down to the trash
 	// Disabled until the cart store hydrates.
 	await expect(add).toBeEnabled();
 	const name = ((await add.getAttribute("aria-label")) ?? "")
-		.replace(/^Sumar /, "")
-		.replace(/ a tu pedido$/, "");
+		.replace(/^Agregar /, "")
+		.replace(/ al carrito$/, "");
 	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const card = page.locator(gridCards).filter({
 		has: page.getByRole("heading", { name, exact: true }),
 	});
-	await expect(add).toHaveText("Sumar");
+	await expect(add).toHaveText("Agregar");
 	await expect(card.getByRole("textbox")).toHaveCount(0);
 
 	await add.click();
@@ -105,18 +105,18 @@ test("on a phone, Sumar adds the minimum and the card edits it down to the trash
 	const minimum = await quantity.inputValue();
 	// The input shows es-AR decimals ("1,5"); the cart stores "1.5".
 	expect(await storedQuantities(page)).toEqual([minimum.replace(",", ".")]);
-	await expect(card.getByText(/^Tenés .+ en tu pedido$/)).toHaveClass(
+	await expect(card.getByText(/^Tenés .+ en el carrito$/)).toHaveClass(
 		/\bsr-only\b/,
 	);
-	await expect(card.getByText("Ver en tu pedido")).toHaveCount(0);
+	await expect(card.getByText("Ver en el carrito")).toHaveCount(0);
 	await expect(card.getByText(/^Ya tenés/)).toHaveCount(0);
 
 	const trash = card.getByRole("button", {
-		name: `Quitar ${name} de tu pedido`,
+		name: `Quitar ${name} del carrito`,
 		exact: true,
 	});
 	const more = card.getByRole("button", {
-		name: new RegExp(`^Sumar .+ más de ${escaped}$`),
+		name: new RegExp(`^Agregar .+ más de ${escaped}$`),
 	});
 	await expect(trash).toBeEnabled();
 	if (await more.isEnabled()) {
@@ -137,7 +137,7 @@ test("on a phone, Sumar adds the minimum and the card edits it down to the trash
 	await expect(quantity).toHaveCount(0);
 	await expect(add).toBeFocused();
 	await expect(
-		card.getByText(`Quitaste ${name} de tu pedido`, { exact: true }),
+		card.getByText(`Quitaste ${name} del carrito`, { exact: true }),
 	).toHaveClass(/\bsr-only\b/);
 	expect(await storedQuantities(page)).toEqual([]);
 });
@@ -167,7 +167,7 @@ for (const width of [1366, 1920, 2560]) {
 	}) => {
 		await page.setViewportSize({ width, height: 1000 });
 		await openCatalog(page);
-		const adds = page.getByRole("button", { name: /^Sumar .+ a tu pedido$/ });
+		const adds = page.getByRole("button", { name: /^Agregar .+ al carrito$/ });
 		test.skip(
 			(await adds.count()) < 2,
 			"The current fixture has fewer than two catalog products.",
@@ -178,7 +178,7 @@ for (const width of [1366, 1920, 2560]) {
 			await closeMiniCart(page);
 		}
 
-		// "Solo en mi pedido" leaves the two products just added.
+		// "Solo en el carrito" leaves the two products just added.
 		await openCatalog(page, "/products?inCart=1");
 		await expect(page.locator(gridCards)).toHaveCount(2);
 		const layout = await rowLayout(

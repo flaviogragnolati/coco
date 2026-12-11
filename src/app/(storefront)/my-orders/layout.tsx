@@ -40,7 +40,7 @@ export default async function MyOrdersLayout({
 						</EmptyMedia>
 						<EmptyTitle>Todavía no tenés pedidos</EmptyTitle>
 						<EmptyDescription>
-							Armá tu pedido para sumarte a la compra de la semana.
+							Armá tu carrito para sumarte a la compra de la semana.
 						</EmptyDescription>
 					</EmptyHeader>
 					<EmptyContent>

@@ -272,8 +272,8 @@ test("a fixed quantity states only the quantity", () => {
 });
 
 test("the in-cart notice names the quantity already in the order", () => {
-	expect(getOfferInCartLabel("15", "kg")).toBe("Ya tenés 15 kg en tu pedido");
-	expect(getOfferInCartLabel("1", "box")).toBe("Ya tenés 1 caja en tu pedido");
+	expect(getOfferInCartLabel("15", "kg")).toBe("Ya tenés 15 kg en el carrito");
+	expect(getOfferInCartLabel("1", "box")).toBe("Ya tenés 1 caja en el carrito");
 });
 
 test("the people label agrees in number", () => {

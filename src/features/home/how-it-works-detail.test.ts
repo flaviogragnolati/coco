@@ -67,8 +67,8 @@ describe("Cómo funciona page copy", () => {
 		expect(trip?.paragraphs[0]).toMatch(/tarda 5 días desde el cierre/);
 	});
 
-	it("never says carrito or distribuidora", () => {
-		expect(allText()).not.toMatch(/carrito|distribuidora/i);
+	it("never says sumar or distribuidora", () => {
+		expect(allText()).not.toMatch(/\bsum(ar|ás|á|alo)\b|distribuidora/i);
 	});
 });
 

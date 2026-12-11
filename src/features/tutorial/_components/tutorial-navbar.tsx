@@ -77,7 +77,7 @@ export function TutorialNavbar({
 						variant="ghost"
 					>
 						<ShoppingCartIcon />
-						<span className="sr-only">Tu pedido</span>
+						<span className="sr-only">Tu carrito</span>
 						{cartCount > 0 ? (
 							<Badge className="absolute -top-1.5 -right-1.5 min-w-5 justify-center px-1 py-0 text-[10px]">
 								{cartCount}

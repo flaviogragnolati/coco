@@ -170,7 +170,7 @@ test("the catalog scene copies the real catalog header", async ({ page }) => {
 	const main = page.locator("main");
 	await expect(main.locator("h1")).toHaveText("Productos disponibles");
 	await expect(
-		main.getByText("Elegí lo que necesitás y sumalo a tu pedido de la semana."),
+		main.getByText("Elegí lo que necesitás y agregalo al carrito."),
 	).toBeVisible();
 	await expect(
 		main.getByText("Seleccionamos productos de primera calidad."),

@@ -145,7 +145,7 @@ export function FinishOrder({
 
 	const reason =
 		blockedReason ??
-		(cartBusy ? "Esperá a que se guarden los cambios de tu pedido." : null) ??
+		(cartBusy ? "Esperá a que se guarden los cambios de tu carrito." : null) ??
 		(blockers[0] ? finishBlockerMessages[blockers[0]] : null);
 
 	const handleConfirm = () => {

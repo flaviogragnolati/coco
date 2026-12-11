@@ -19,11 +19,11 @@ test("the compact card's controls name the product and the step they move", () =
 			loose,
 		),
 	).toEqual({
-		add: "Sumar Almendra a tu pedido",
-		increment: "Sumar 0,5 kg más de Almendra",
+		add: "Agregar Almendra al carrito",
+		increment: "Agregar 0,5 kg más de Almendra",
 		decrement: "Restar 0,5 kg de Almendra",
-		remove: "Quitar Almendra de tu pedido",
-		removed: "Quitaste Almendra de tu pedido",
+		remove: "Quitar Almendra del carrito",
+		removed: "Quitaste Almendra del carrito",
 	});
 	// The container goes without its size, which the product name carries.
 	expect(
@@ -34,7 +34,7 @@ test("the compact card's controls name the product and the step they move", () =
 			jug,
 		),
 	).toMatchObject({
-		increment: "Sumar 1 bidón más de Aceite 5 L",
+		increment: "Agregar 1 bidón más de Aceite 5 L",
 		decrement: "Restar 1 bidón de Aceite 5 L",
 	});
 	// Without a step the MOQ is the only quantity it moves by.
@@ -45,14 +45,14 @@ test("the compact card's controls name the product and the step they move", () =
 			"piece",
 			jug,
 		),
-	).toMatchObject({ increment: "Sumar 2 bidones más de Aceite 5 L" });
+	).toMatchObject({ increment: "Agregar 2 bidones más de Aceite 5 L" });
 });
 
 test("the announcement reads the quantity in the order with its unit", () => {
 	expect(getCartQuantityAnnouncement("1.5", "kg", loose)).toBe(
-		"Tenés 1,5 kg en tu pedido",
+		"Tenés 1,5 kg en el carrito",
 	);
 	expect(getCartQuantityAnnouncement("2", "piece", jug)).toBe(
-		"Tenés 2 bidones 5 L en tu pedido",
+		"Tenés 2 bidones 5 L en el carrito",
 	);
 });

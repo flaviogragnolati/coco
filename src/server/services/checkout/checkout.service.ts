@@ -166,7 +166,8 @@ function assertCartHasItems(cart: CheckoutCartRecord) {
 	if (cart.cartItems.length === 0) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "Tu pedido está vacío. Agregá productos para finalizarlo.",
+			message:
+				"Tu carrito está vacío. Agregá productos para confirmar el pedido.",
 		});
 	}
 }
@@ -181,7 +182,7 @@ function assertCartItemsStillValid(cart: CheckoutCartRecord) {
 		throw new TRPCError({
 			code: "CONFLICT",
 			message:
-				"Uno de los productos de tu pedido ya no está disponible. Revisalo antes de continuar.",
+				"Uno de los productos de tu carrito ya no está disponible. Revisalo antes de continuar.",
 		});
 	}
 }
@@ -195,7 +196,7 @@ async function getRequiredCheckoutCart(
 	if (!cart) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "No encontramos tu pedido. Recargá la página.",
+			message: "No encontramos tu carrito. Recargá la página.",
 		});
 	}
 
@@ -209,7 +210,7 @@ function assertSingleCurrency(cart: CartSnapshot) {
 		throw new TRPCError({
 			code: "CONFLICT",
 			message:
-				"Tu pedido tiene productos en más de una moneda. Por ahora solo confirmamos pedidos en una.",
+				"Tu carrito tiene productos en más de una moneda. Por ahora solo confirmamos pedidos en una.",
 		});
 	}
 
@@ -217,7 +218,7 @@ function assertSingleCurrency(cart: CartSnapshot) {
 	if (!total) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
-			message: "No encontramos un total válido para tu pedido.",
+			message: "No encontramos un total válido para tu carrito.",
 		});
 	}
 
@@ -903,7 +904,7 @@ async function buildExistingPaymentResult(
 		throw new TRPCError({
 			code: "PRECONDITION_FAILED",
 			message:
-				"El pago venció. Volvé a confirmar desde Tu pedido para generar uno nuevo.",
+				"El pago venció. Volvé a confirmar desde el carrito para generar uno nuevo.",
 		});
 	}
 	if (attempt.checkoutUrl || attempt.sandboxCheckoutUrl) {
@@ -1084,7 +1085,7 @@ export async function confirmAndPay(
 				throw new TRPCError({
 					code: "CONFLICT",
 					message:
-						"Tu pago cambió mientras confirmabas. Revisá tu pedido y confirmá de nuevo.",
+						"Tu pago cambió mientras confirmabas. Revisá tu carrito y confirmá de nuevo.",
 				});
 			}
 		}

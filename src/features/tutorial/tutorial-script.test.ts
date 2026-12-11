@@ -74,7 +74,7 @@ describe("tutorial scripts", () => {
 	)("%s: copy keeps the customer vocabulary", (version) => {
 		for (const step of tutorialScripts[version]) {
 			const text = `${step.title} ${step.body}`.toLowerCase();
-			expect(text, step.id).not.toMatch(/carrito|recorrido/);
+			expect(text, step.id).not.toMatch(/\bsum(ar|ás|á|alo|amos)\b|recorrido/);
 		}
 	});
 

@@ -24,6 +24,7 @@ export function HomeComboAddButton({
 
 	return (
 		<Button
+			aria-label="Agregar el combo al carrito"
 			className={cn(
 				"w-full rounded-full",
 				size === "compact" ? "h-11 sm:h-10" : "h-11",
@@ -37,7 +38,7 @@ export function HomeComboAddButton({
 			type="button"
 			variant="highlight"
 		>
-			Sumar combo
+			Agregar al carrito
 		</Button>
 	);
 }

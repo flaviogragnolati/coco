@@ -19,12 +19,16 @@ A disputed or externally reversed customer payment after a completed payment att
 _Avoid_: Refund, payment failure
 
 **External payment**:
-A payment attempt the platform never captures: the customer moves the money outside the app and an admin settles the attempt by hand. Its outcome is an administrative decision, never a provider response. The admin UI labels it "Pago externo"; customers read it as "Transferencia bancaria", the only form it takes today.
+A payment attempt the platform never captures: the customer moves the money outside the app and an admin settles the attempt by hand. Its outcome is an administrative decision, never a provider response. It never expires by time: the next weekly closing is the target customers are told to transfer before, and a transfer that misses it joins the following week's purchase. An admin rejection fails that attempt only; the order keeps waiting for its payment, by another transfer or another method. The admin UI labels it "Pago externo"; customers read it as "Transferencia bancaria", the only form it takes today.
 _Avoid_: Manual payment, offline payment, transfer (as the domain term), "Pago externo" on customer screens
 
 **Declared receipt**:
 The transfer reference a customer reports for an external payment. It records a claim, not a settlement: the attempt stays pending until an admin confirms it. Spanish-facing UI labels it "Comprobante declarado".
 _Avoid_: Verified receipt, proof of payment
+
+**Transfer time**:
+The date and time the money left the customer's bank for an external payment, as the bank statement shows it. An admin records it when confirming the transfer, starting from the moment the customer declared the receipt, and it is the attempt's payment time: it decides which weekly purchase the order joins, however late the admin verifies. Spanish-facing UI labels it "Fecha de la transferencia".
+_Avoid_: Verification time, settlement time, declared time
 
 **Transfer discount**:
 The percentage off the products subtotal that an external payment gets: the sum of the order lines, offer discount included, never shipping. It stacks on top of the offer discount. The total is rounded down to the whole peso, and the discount is the difference. A superadmin sets one percentage in the external payment settings. The attempt freezes the percent, the subtotal and the discount when the customer confirms, so order lines and client terms never carry it (ADR 0013). Customers see it in the product dialog, in their order and at checkout, and never on a catalog card. Spanish-facing UI labels it "Descuento por transferencia".
@@ -191,7 +195,7 @@ The staged, display-oriented progression of a customer request through fulfillme
 _Avoid_: Timeline, event log, fulfillment lineage
 
 **Journey stage**:
-One step on a journey's fixed axis. The admin journey has ten stages mapped 1:1 to happy-path fulfillment statuses; the customer journey groups them into six, which read "Pedido confirmado", "Preparación", "Compra al proveedor", "Empaque", "En viaje" and "Entrega". Spanish-facing UI labels it "Etapa".
+One step on a journey's fixed axis. The admin journey has ten stages mapped 1:1 to happy-path fulfillment statuses; the customer journey regroups them into eight that follow the physical route: "Pedido confirmado", "Esperando el cierre", "Confirmación del proveedor", "En manos del transporte" (the supplier dispatch is registered), "En viaje", "Preparando tu pedido" (arrived in Ushuaia, being fractionated), "Listo para entregar" (an outbound package exists) and "Entregado". The current stage carries one line of detail, which may vary with the admin status inside it and, for "Listo para entregar", with the order's delivery preference. Spanish-facing UI labels it "Etapa".
 _Avoid_: Status, operational state
 
 **Journey notice**:
@@ -199,7 +203,7 @@ A deviation or annotation attached to the journey stage that was current when it
 _Avoid_: Warning event, error
 
 **Order journey**:
-The customer-facing roll-up of one submitted order's item journeys: a single six-stage track for the whole order, plus each product's own stage and notices. When the items are at different stages the track follows the stage most of them share and says how many are there. Spanish-facing UI labels it "Seguimiento del pedido".
+The customer-facing roll-up of one submitted order's item journeys: a single eight-stage track for the whole order, plus each product's own stage and notices. When the items are at different stages the track follows the stage most of them share and says how many are there. Spanish-facing UI labels it "Seguimiento del pedido".
 _Avoid_: Order timeline, tracking screen
 
 **Customer order status**:
@@ -245,7 +249,7 @@ The order in which current products that are not on the featured list compete fo
 _Avoid_: Sort, top offers, query
 
 **Weekly closing**:
-The weekday and time, in Argentina time, at which customers are told the week's orders close, and the next instant it falls on. Anything paid before it is presented as joining that week's wholesale purchase. It is informative only: nothing in ordering, payment or operations reads it, and an admin still launches each operation by hand after the closing. An admin configures it in one place; the storefront countdown, the home copy, the product detail, the order page and an order still waiting for it all derive from it. The exact closing instant already counts as closed. Spanish-facing UI labels it "Cierre semanal"; the customer countdown reads "Cierre del pedido".
+The weekday and time, in Argentina time, at which customers are told the week's orders close, and the next instant it falls on. Anything paid before it is presented as joining that week's wholesale purchase. It is informative only: nothing in ordering, payment or operations decides anything from it, and an admin still launches each operation by hand after the closing. Screens only display it or propose it — the transfer instructions' target date, and the window and pending-transfer warning a new operation starts from. An admin configures it in one place; the storefront countdown, the home copy, the product detail, the order page and an order still waiting for it all derive from it. The exact closing instant already counts as closed. Spanish-facing UI labels it "Cierre semanal"; the customer countdown reads "Cierre del pedido".
 _Avoid_: Deadline, cutoff, operation, ventana de compra, fecha límite
 
 **Delivery lead time**:
@@ -305,16 +309,20 @@ Client terms with no step: the MOQ is the only purchasable quantity, so the cust
 _Avoid_: Fixed pack, cantidad cerrada
 
 **Cart**:
-A customer's open collection of items before checkout; it becomes a submitted user order when paid. Spanish-facing UI labels it "Tu pedido" — never "carrito" — and the paid orders are listed under "Mis pedidos".
-_Avoid_: Carrito, basket
+A customer's open collection of items before checkout; it becomes a submitted user order when paid. Spanish-facing UI labels it "Carrito" ("Tu carrito") and adding to it reads "Agregar al carrito"; "pedido" is kept for what the customer confirmed ("Pedido #226") and the paid orders listed under "Mis pedidos". It reverses the October 2026 choice of "Tu pedido" for the open cart.
+_Avoid_: "Tu pedido" for the open cart, basket, "sumar" for adding products
 
 **Mini-cart**:
-The slide-over cart preview opened from the navbar and when adding a product. A quick view that complements, and never replaces, the full cart page. Spanish-facing UI titles it "Tu pedido".
+The slide-over cart preview opened from the navbar cart icon. Adding a product never opens it: the navbar count and a brief notice confirm the add. A quick view that complements, and never replaces, the full cart page. Spanish-facing UI titles it "Tu carrito".
 _Avoid_: Cart drawer, cart popover
 
 **Checkout**:
-The step that turns a cart into a submitted order plus a payment attempt. It has no screen of its own: on the order page ("Tu pedido") the customer chooses the delivery preference and the payment method, accepts the terms, and confirms. Single-currency, with prices and quantities snapshotted at confirmation. Confirming carries the amount the screen showed for the chosen payment method. A new payment attempt is refused if the amount changed since then, so the customer never pays a figure they did not see. The cart is the live source of truth up to the moment the customer confirms; from then on it is at checkout and frozen against edits, because the order snapshot references it (ADR 0015).
+The step that turns a cart into a submitted order plus a payment attempt. It has no screen of its own: on the cart page ("Tu carrito") the customer chooses the delivery preference and the payment method, accepts the terms, and confirms. Single-currency, with prices and quantities snapshotted at confirmation. Confirming carries the amount the screen showed for the chosen payment method. A new payment attempt is refused if the amount changed since then, so the customer never pays a figure they did not see. The cart is the live source of truth up to the moment the customer confirms; from then on it is at checkout and frozen against edits, because the order snapshot references it (ADR 0015).
 _Avoid_: Order placement, purchase flow, checkout page
+
+**Order number**:
+The short number that identifies a submitted order to its customer ("Pedido #226"), and the base of the transfer reference they write in the transfer concept ("COCO-226"). It is the order's own sequential id, so it never changes while the order lives. The long order code ("ORD-…") stays for the admin and is never shown to customers. Spanish-facing UI labels it "Pedido #N".
+_Avoid_: Order code, código de pedido, número de operación
 
 **Leave checkout**:
 The explicit way back from a confirmed order that still waits for its payment to an editable cart: it cancels the live order and its pending payment attempt and returns the cart to pending. It is the only exit from at-checkout other than a completed payment, which is why changing products after confirming is offered as leaving rather than as a direct edit. Blocked while a payment is in process or a receipt was declared. Spanish-facing UI labels it "Volver a editar el pedido".
@@ -334,6 +342,20 @@ _Avoid_: Onboarding, tour, demo, recorrido (that word belongs to order tracking)
 The one-time, non-blocking offer to start the tutorial that a signed-in customer gets on the first storefront page that isn't sign-in, the order page where they finish, or a payment return page. Either answer, picking a version or declining, settles it for that user on every device. The tutorial stays available from the help menu. Spanish-facing UI titles it "¿Primera vez en Coco?".
 _Avoid_: Onboarding popup, welcome modal
 
+### Trial stage
+
+**Trial stage**:
+The period, switched on and off by an admin, during which only enabled people may confirm orders; everyone else can browse and fill a cart. Admins can always confirm. Switching it off opens confirmation to every active customer without touching the waitlist. Spanish-facing UI labels it "Etapa de prueba".
+_Avoid_: Beta, soft launch, preventa
+
+**Waitlist entry**:
+A person who asked, without needing an account, to take part in the trial stage: name, email, an optional WhatsApp number and when they signed up. One entry per email, compared without case. Spanish-facing UI labels the person "Anotado" and the list "Primera etapa".
+_Avoid_: Lead, subscriber, registro, usuario
+
+**Purchase enablement**:
+An admin's mark on a waitlist entry that lets whoever signs in with that same email confirm orders while the trial stage is on. It is matched on the sign-in email, never on a user record, so a person can be enabled before they ever sign in; an admin corrects the entry's email when the person signs in with another one. Spanish-facing UI labels it "Habilitado para comprar".
+_Avoid_: Whitelist, allowlist, invitación, acceso anticipado
+
 ### Legal and site content
 
 **Supplier application**:
@@ -341,11 +363,11 @@ A request a prospective supplier sends from the public supplier page, which an a
 _Avoid_: Supplier lead, partner request
 
 **Legal document**:
-A published version of a customer-facing legal text — terms and conditions, privacy, returns — held in the database with its version number, its body in Markdown, and its active flag. At most one version of each kind is active, and only the active one is ever rendered (ADR 0009). Spanish-facing UI labels it "Documento legal".
+A published version of a customer-facing legal text — terms and conditions, privacy, returns — held in the database with its version number, its body in Markdown, and its active flag. At most one version of each kind is active, and only the active one is ever rendered (ADR 0009). Its body names the weekly closing, the delivery lead time and the transfer discount through placeholders resolved from their settings when shown, so changing a setting never needs a new version. Spanish-facing UI labels it "Documento legal" and the terms "Términos y condiciones".
 _Avoid_: Página legal, contenido, TyC
 
 **Terms acceptance**:
-The record that a customer agreed to one specific version of the terms at checkout: the order keeps that version's id alongside its text, so publishing a new version never rewrites what was already agreed.
+The record that a customer agreed to one specific version of the terms at checkout: the order keeps that version's id alongside its text as the customer read it, placeholders already resolved, so publishing a new version or changing a setting never rewrites what was already agreed.
 _Avoid_: Terms snapshot, consent, aceptación
 
 ### Internal QA tracking

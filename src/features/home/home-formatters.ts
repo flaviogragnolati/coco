@@ -127,7 +127,7 @@ export function getOfferInCartLabel(
 	unit: CatalogProductUnit,
 	presentation?: ProductPresentation | null,
 ) {
-	return `Ya tenés ${getOfferQuantityLabel(quantity, unit, presentation)} en tu pedido`;
+	return `Ya tenés ${getOfferQuantityLabel(quantity, unit, presentation)} en el carrito`;
 }
 
 // Strike through Coco's undiscounted step price, never the market price.

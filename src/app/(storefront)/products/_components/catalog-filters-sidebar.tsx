@@ -193,7 +193,7 @@ export function CatalogFiltersSidebar({
 				className="flex items-center justify-between gap-2"
 				htmlFor={inCartId}
 			>
-				<span className="text-sm">Solo en mi pedido</span>
+				<span className="text-sm">Solo en el carrito</span>
 				<Switch
 					checked={filters.inCartOnly}
 					id={inCartId}

@@ -150,7 +150,7 @@ export function PurchaseActionButton({
 			type="button"
 			variant="highlight"
 		>
-			{inCart ? "Ver en tu pedido" : "Sumar al pedido"}
+			{inCart ? "Ver en el carrito" : "Agregar al carrito"}
 		</Button>
 	);
 }

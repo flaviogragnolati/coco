@@ -210,7 +210,7 @@ async function assertUsableTerms(
 	if (!terms || !isClientTermsUsable(terms, now)) {
 		throw new TRPCError({
 			code: "CONFLICT",
-			message: "El producto ya no está disponible para sumar a tu pedido",
+			message: "El producto ya no está disponible para agregar al carrito",
 		});
 	}
 

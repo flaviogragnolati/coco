@@ -15,15 +15,15 @@ export function describeRepeatOutcome(
 		return {
 			success: null,
 			info: [],
-			warning: ["No pudimos sumar ninguno de esos productos."],
+			warning: ["No pudimos agregar ninguno de esos productos al carrito."],
 		};
 	}
 
 	return {
 		success:
 			added === 1
-				? "Sumamos 1 producto a tu pedido."
-				: `Sumamos ${added} productos a tu pedido.`,
+				? "Agregamos 1 producto al carrito."
+				: `Agregamos ${added} productos al carrito.`,
 		info: lines
 			.filter((line) => line.outcome === "adjusted")
 			.map(

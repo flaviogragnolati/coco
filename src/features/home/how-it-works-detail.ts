@@ -11,7 +11,7 @@ import { getHowItWorksSteps } from "./home-content";
 
 export const howItWorksPage = {
 	title: "Una compra grande entre todos, paso a paso.",
-	lead: "CoCo junta los pedidos de los vecinos de Ushuaia, hace una sola compra al por mayor en Buenos Aires y reparte lo que llega. Acá está todo el recorrido, desde que armás tu pedido hasta que lo tenés en tu casa.",
+	lead: "CoCo junta los pedidos de los vecinos de Ushuaia, hace una sola compra al por mayor en Buenos Aires y reparte lo que llega. Acá está todo el recorrido, desde que armás tu carrito hasta que lo tenés en tu casa.",
 };
 
 export const howItWorksIdea = [
@@ -32,7 +32,7 @@ export function getHowItWorksDetail(
 	const weekday = weekdayName(schedule.closingWeekday);
 	const paragraphs = [
 		[
-			"Elegís del catálogo y sumás lo que necesitás. No hace falta registrarte para mirar; sí para confirmar.",
+			"Elegís del catálogo y agregás al carrito lo que necesitás. No hace falta registrarte para mirar; sí para confirmar.",
 			"Al confirmar elegís cómo recibirlo y pagás con Mercado Pago o por transferencia bancaria. Si pagás por transferencia, te damos los datos en ese momento y tu pago queda registrado cuando revisamos el comprobante.",
 		],
 		[

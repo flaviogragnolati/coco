@@ -30,7 +30,7 @@ export function CartNavButton({
 		<Tooltip>
 			<TooltipTrigger asChild>
 				<Button
-					aria-label="Abrir tu pedido"
+					aria-label="Abrir tu carrito"
 					className="relative size-[42px] rounded-full"
 					onClick={openMiniCart}
 					size="icon"
@@ -46,7 +46,7 @@ export function CartNavButton({
 				</Button>
 			</TooltipTrigger>
 			<TooltipContent>
-				{isSyncing ? "Sincronizando tu pedido" : "Abrir tu pedido"}
+				{isSyncing ? "Sincronizando tu carrito" : "Abrir tu carrito"}
 			</TooltipContent>
 		</Tooltip>
 	);
