@@ -23,17 +23,11 @@ import {
 	DetailEmpty,
 	DetailField,
 	DetailGrid,
-	DetailItem,
 	DetailSection,
-	DetailSectionTitle,
 } from "~/features/admin/crud/_components/crud-detail";
 import { CrudDetailDialogShell } from "~/features/admin/crud/_components/crud-detail-dialog-shell";
-import { JsonPreview } from "~/features/admin/crud/_components/crud-json-preview";
 import { StatusChip } from "~/features/admin/crud/_components/crud-status-chip";
-import {
-	OrderNotificationChip,
-	useOrderMailSummaries,
-} from "~/features/admin/notifications/order-notification-chip";
+import { useOrderMailSummaries } from "~/features/admin/notifications/order-notification-chip";
 import { operationsCartUpdateInputSchema } from "~/schemas/admin/operations-cart.schemas";
 import type {
 	OperationsCartDetail,
@@ -41,11 +35,6 @@ import type {
 	OperationsCartFormValues,
 } from "~/shared/common/admin-crud/operations-cart.types";
 import type { ProductClientTermsListItem } from "~/shared/common/admin-crud/product-client-terms.types";
-import { formatDateTimeShort } from "~/shared/common/date.helpers";
-import {
-	describeOrderDelivery,
-	formatOrderDelivery,
-} from "~/shared/common/delivery-display";
 import {
 	cartItemStatusConfig,
 	cartItemStatusLabelMap,
@@ -56,36 +45,13 @@ import {
 	fulfillmentStatusConfig,
 	fulfillmentStatusLabelMap,
 	operationsCartDetailToFormValues,
-	orderStatusConfig,
-	transactionStatusConfig,
 } from "./operations-cart.mappers";
-
-function OrderDeliverySummary({
-	order,
-}: {
-	order: Parameters<typeof describeOrderDelivery>[0];
-}) {
-	const delivery = describeOrderDelivery(order);
-
-	return (
-		<div className="flex flex-col gap-2">
-			<DetailSectionTitle>Entrega</DetailSectionTitle>
-			{delivery ? (
-				<>
-					<span className="text-sm">{formatOrderDelivery(delivery)}</span>
-					{delivery.instructions ? (
-						<span className="text-muted-foreground text-xs">
-							{delivery.instructions}
-						</span>
-					) : null}
-				</>
-			) : (
-				// Orders paid before the customer could choose keep their raw address.
-				<JsonPreview value={order.shippingAddressSnapshot} />
-			)}
-		</div>
-	);
-}
+import { splitCartOrders } from "./operations-cart-order";
+import {
+	CartTechnicalSection,
+	CurrentOrderSection,
+	OrderHistorySection,
+} from "./operations-cart-orders";
 
 function productTermsLabel(terms: ProductClientTermsListItem) {
 	return `${terms.product.name} - MOQ ${terms.moq} ${terms.product.unit} - ${terms.currency}`;
@@ -130,6 +96,7 @@ export function OperationsCartDetailForm({
 	const availableProductClientTerms = productClientTerms.filter(
 		(terms) => terms.active && !terms.deleted && !terms.product.deleted,
 	);
+	const orders = useMemo(() => splitCartOrders(cart?.userOrders ?? []), [cart]);
 	const currentItemById = useMemo(
 		() => new Map(cart?.cartItems.map((item) => [item.id, item]) ?? []),
 		[cart],
@@ -159,7 +126,7 @@ export function OperationsCartDetailForm({
 	return (
 		<CrudDetailDialogShell
 			contentClassName="sm:max-w-[min(72rem,calc(100%-2rem))]"
-			description="Editá el estado y los ítems del carrito. Las órdenes y los pagos son de solo lectura en esta versión."
+			description="Arriba, el pedido vigente. Abajo podés editar el estado y los ítems del carrito; los pedidos y los pagos son de solo lectura."
 			eyebrow="Carrito"
 			footer={
 				<>
@@ -211,6 +178,12 @@ export function OperationsCartDetailForm({
 					<input
 						type="hidden"
 						{...form.register("id", { valueAsNumber: true })}
+					/>
+
+					<CurrentOrderSection
+						customerName={cart.user.name}
+						mailSummaries={mailSummaries}
+						order={orders.current}
 					/>
 
 					<DetailSection title="Datos del carrito">
@@ -438,93 +411,12 @@ export function OperationsCartDetailForm({
 						</DetailSection>
 					) : null}
 
-					<section className="flex flex-col gap-3">
-						<DetailSectionTitle>Órdenes y pagos</DetailSectionTitle>
-						{cart.userOrders.length === 0 ? (
-							<DetailEmpty>
-								Este carrito todavía no tiene orden asociada.
-							</DetailEmpty>
-						) : (
-							<div className="grid gap-3">
-								{cart.userOrders.map((order) => (
-									<DetailSection key={order.id}>
-										<div className="flex flex-wrap items-start justify-between gap-2">
-											<div className="flex flex-col gap-1">
-												<span className="font-medium">
-													Pedido <span className="font-mono">{order.code}</span>
-												</span>
-												<OrderNotificationChip
-													orderId={order.id}
-													summary={mailSummaries.get(order.id)}
-												/>
-												<span className="text-muted-foreground text-xs">
-													#{order.id} · {formatDateTimeShort(order.createdAt)}
-												</span>
-											</div>
-											<StatusChip config={orderStatusConfig[order.status]} />
-										</div>
-										<div className="grid gap-4 lg:grid-cols-2">
-											<div className="flex flex-col gap-2">
-												<DetailSectionTitle>Ítems de orden</DetailSectionTitle>
-												{order.items.map((item) => (
-													<DetailItem
-														className="flex justify-between gap-2 text-sm"
-														key={item.id}
-													>
-														<span>
-															Ítem{" "}
-															<span className="font-mono">
-																#{item.sourceCartItemId}
-															</span>
-														</span>
-														<span className="font-semibold tabular-nums">
-															{item.quantity}
-														</span>
-													</DetailItem>
-												))}
-											</div>
-											<div className="flex flex-col gap-2">
-												<DetailSectionTitle>Pagos</DetailSectionTitle>
-												{order.transactions.length === 0 ? (
-													<DetailEmpty>Sin pagos registrados</DetailEmpty>
-												) : null}
-												{order.transactions.map((transaction) => (
-													<DetailItem
-														className="flex flex-wrap items-start justify-between gap-2"
-														key={transaction.id}
-													>
-														<div className="flex flex-col gap-1">
-															<span className="font-semibold text-sm tabular-nums">
-																{transaction.amount}{" "}
-																<span className="font-normal text-muted-foreground">
-																	{transaction.currency}
-																</span>
-															</span>
-															<span className="text-muted-foreground text-xs">
-																{transaction.paymentMethod.type}
-															</span>
-														</div>
-														<StatusChip
-															config={
-																transactionStatusConfig[transaction.status]
-															}
-														/>
-													</DetailItem>
-												))}
-											</div>
-										</div>
-										<div className="grid gap-4 lg:grid-cols-2">
-											<div className="flex flex-col gap-2">
-												<DetailSectionTitle>Facturación</DetailSectionTitle>
-												<JsonPreview value={order.billingAddressSnapshot} />
-											</div>
-											<OrderDeliverySummary order={order} />
-										</div>
-									</DetailSection>
-								))}
-							</div>
-						)}
-					</section>
+					<OrderHistorySection
+						current={orders.current}
+						history={orders.history}
+						mailSummaries={mailSummaries}
+					/>
+					<CartTechnicalSection orders={cart.userOrders} />
 				</form>
 			) : (
 				<DetailEmpty>Seleccioná un carrito para ver su detalle.</DetailEmpty>

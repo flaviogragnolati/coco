@@ -206,6 +206,13 @@ const operationsUserTransactionSchema = z.object({
 	amount: decimalOutputSchema,
 	currency: currencySchema,
 	status: operationsUserTransactionStatusSchema,
+	provider: z.string(),
+	/** The receipt the customer reported for a transfer. */
+	declaredReceiptReference: z.string().nullable(),
+	declaredReceiptAt: z.date().nullable(),
+	/** The reference the admin settled a transfer with. */
+	externalTransactionId: z.string().nullable(),
+	completedAt: z.date().nullable(),
 	createdAt: z.date(),
 	updatedAt: z.date(),
 	paymentMethod: operationsPaymentMethodSchema,
