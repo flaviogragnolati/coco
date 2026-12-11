@@ -2,7 +2,6 @@
 
 import { AlertTriangleIcon, CheckCircle2Icon, XCircleIcon } from "lucide-react";
 import { useState } from "react";
-
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -19,7 +18,9 @@ import { Field, FieldDescription, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Select } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
+import { toneClasses } from "~/components/ui/tone";
 import { DetailSection } from "~/features/admin/crud/_components/crud-detail";
+import { cn } from "~/lib/utils";
 import type {
 	PaymentAttemptListItem,
 	PaymentAttemptRejectInput,
@@ -121,7 +122,13 @@ function SettleSection({
 				</FieldDescription>
 			</Field>
 			{beforeOrder ? (
-				<p className="flex items-start gap-2 rounded-xl bg-warning/10 p-2 text-warning-foreground text-xs">
+				<p
+					className={cn(
+						"flex items-start gap-2 rounded-xl p-2 text-xs",
+						toneClasses.warning.soft,
+						toneClasses.warning.text,
+					)}
+				>
 					<AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-3.5" />
 					Es anterior al pedido ({formatDateTimeShort(attempt.createdAt)}).
 					Revisá que sea esta transferencia.

@@ -1,4 +1,15 @@
-import { ArrowDownUp, CheckCircle2, Clock, Undo2, XCircle } from "lucide-react";
+import {
+	ArrowDownUp,
+	BanIcon,
+	CheckCircle2,
+	Clock,
+	PlayIcon,
+	RefreshCwIcon,
+	Trash2Icon,
+	Undo2,
+	XCircle,
+} from "lucide-react";
+import type { CommandPresentation } from "~/features/admin/crud/_lib/command-presentation";
 import type {
 	OperationCommandKey,
 	OperationCreateFormValues,
@@ -24,6 +35,16 @@ export const operationActionLabelMap: Record<OperationCommandKey, string> = {
 	cancel: "Cancelar",
 	rerun: "Reejecutar",
 	delete: "Eliminar",
+};
+
+export const operationActionPresentation: Record<
+	OperationCommandKey,
+	CommandPresentation
+> = {
+	execute: { icon: PlayIcon, family: "advance" },
+	cancel: { icon: BanIcon, family: "destructive" },
+	rerun: { icon: RefreshCwIcon, family: "remedy" },
+	delete: { icon: Trash2Icon, family: "destructive" },
 };
 
 export const operationStrategyLabelMap: Record<OperationStrategy, string> = {

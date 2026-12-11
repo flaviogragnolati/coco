@@ -27,9 +27,14 @@ const badgeVariants = cva(
 					"hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
 				link: "text-primary underline-offset-4 hover:underline",
 			},
+			size: {
+				default: "",
+				sm: "h-4.5 gap-0.5 px-1.5 text-[0.6875rem]",
+			},
 		},
 		defaultVariants: {
 			variant: "default",
+			size: "default",
 		},
 	},
 );
@@ -37,19 +42,35 @@ const badgeVariants = cva(
 function Badge({
 	className,
 	variant = "default",
+	size = "default",
+	dot = false,
 	asChild = false,
+	children,
 	...props
 }: React.ComponentProps<"span"> &
-	VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+	VariantProps<typeof badgeVariants> & {
+		asChild?: boolean;
+		/** Leads the label with a dot in the badge's own colour. */
+		dot?: boolean;
+	}) {
 	const Comp = asChild ? Slot.Root : "span";
 
 	return (
 		<Comp
-			className={cn(badgeVariants({ variant }), className)}
+			className={cn(badgeVariants({ variant, size }), className)}
 			data-slot="badge"
 			data-variant={variant}
 			{...props}
-		/>
+		>
+			{/* `Slot` takes a single child, so the dot only exists on a real span. */}
+			{dot && !asChild ? (
+				<span
+					aria-hidden
+					className="size-1.5 shrink-0 rounded-full bg-current"
+				/>
+			) : null}
+			{children}
+		</Comp>
 	);
 }
 

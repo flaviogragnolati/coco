@@ -2,6 +2,8 @@
 
 import { AlertTriangleIcon } from "lucide-react";
 import Link from "next/link";
+import { toneClasses } from "~/components/ui/tone";
+import { cn } from "~/lib/utils";
 
 /**
  * Transfers reported before the closing that no admin verified: until they
@@ -11,7 +13,13 @@ export function LateTransfersNotice({ count }: { count: number }) {
 	if (count === 0) return null;
 
 	return (
-		<p className="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-sm text-warning-foreground dark:bg-warning/20 dark:text-foreground">
+		<p
+			className={cn(
+				"flex items-start gap-2 rounded-xl p-3 text-sm",
+				toneClasses.warning.soft,
+				toneClasses.warning.text,
+			)}
+		>
 			<AlertTriangleIcon
 				aria-hidden="true"
 				className="mt-0.5 size-4 shrink-0"

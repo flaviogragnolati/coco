@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { toneClasses } from "~/components/ui/tone";
 
 import { DiagnosticDetailChip } from "~/features/admin/crud/_components/diagnostic-detail-chip";
 import { cn } from "~/lib/utils";
@@ -175,7 +176,7 @@ export function DetailMetrics({
 					className={cn(
 						"flex flex-col gap-0.5 rounded-xl bg-muted/60 px-3 py-2.5",
 						item.tone === "warning" &&
-							"bg-warning/10 text-warning-foreground dark:bg-warning/20 dark:text-foreground",
+							cn(toneClasses.warning.soft, toneClasses.warning.text),
 					)}
 					key={item.label}
 				>

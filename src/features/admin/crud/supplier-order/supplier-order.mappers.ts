@@ -1,3 +1,5 @@
+import { BanIcon, CheckIcon, SendIcon, UploadIcon } from "lucide-react";
+import type { CommandPresentation } from "~/features/admin/crud/_lib/command-presentation";
 import type { StatusConfig } from "~/shared/common/admin-crud/status-config";
 import { statusPresets } from "~/shared/common/admin-crud/status-presets";
 import type {
@@ -63,4 +65,15 @@ export const supplierOrderActionLabelMap: Record<
 	registerDispatch: "Registrar despacho",
 	cancel: "Cancelar orden",
 	cancelLine: "Cancelar línea",
+};
+
+export const supplierOrderActionPresentation: Record<
+	SupplierOrderCommandKey,
+	CommandPresentation
+> = {
+	request: { icon: SendIcon, family: "advance" },
+	confirm: { icon: CheckIcon, family: "advance" },
+	registerDispatch: { icon: UploadIcon, family: "advance" },
+	cancel: { icon: BanIcon, family: "destructive" },
+	cancelLine: { icon: BanIcon, family: "destructive" },
 };

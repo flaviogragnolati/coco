@@ -3,6 +3,7 @@
 import { AlertTriangleIcon, PlayIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Alert, AlertTitle } from "~/components/ui/alert";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -388,12 +389,12 @@ export function OperationReviewDialog({
 		return (
 			<div className="flex flex-col gap-4">
 				{conflict ? (
-					<div className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2">
-						<AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-						<p className="text-sm">
+					<Alert variant="warning">
+						<AlertTriangleIcon />
+						<AlertTitle className="font-normal">
 							{conflict} La lista de abajo ya es la demanda actual.
-						</p>
-					</div>
+						</AlertTitle>
+					</Alert>
 				) : null}
 				<LateTransfersNotice count={lateTransfers} />
 

@@ -26,6 +26,14 @@ const buttonVariants = cva(
 				highlight:
 					"bg-highlight text-highlight-foreground hover:bg-highlight/85 focus-visible:border-highlight/60 focus-visible:ring-highlight/30",
 				link: "text-primary underline-offset-4 hover:underline",
+				// The action families of the admin commands: a filled remedy, and two
+				// outlines so that a record's only solid button is its next step.
+				remedy:
+					"bg-highlight text-highlight-foreground hover:bg-highlight/85 focus-visible:border-highlight/60 focus-visible:ring-highlight/30",
+				"outline-warning":
+					"border-warning/50 bg-background text-warning-foreground hover:bg-warning/10 focus-visible:border-warning/60 focus-visible:ring-warning/20 aria-expanded:bg-warning/10 dark:bg-transparent dark:text-foreground",
+				"outline-destructive":
+					"border-destructive/40 bg-background text-destructive hover:bg-destructive/10 focus-visible:border-destructive/50 focus-visible:ring-destructive/20 aria-expanded:bg-destructive/10 dark:bg-transparent",
 			},
 			size: {
 				default:

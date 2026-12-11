@@ -1,9 +1,6 @@
 import {
-	BoxesIcon,
 	CalendarClockIcon,
 	ClipboardCheckIcon,
-	ClipboardListIcon,
-	CreditCardIcon,
 	FactoryIcon,
 	ForkliftIcon,
 	HandshakeIcon,
@@ -13,23 +10,19 @@ import {
 	MailIcon,
 	MapPinIcon,
 	MapPinnedIcon,
-	PackageIcon,
-	PackageSearchIcon,
-	RotateCcwIcon,
-	RouteIcon,
 	ScaleIcon,
 	ScrollTextIcon,
 	ShapesIcon,
 	ShoppingBagIcon,
 	ShoppingBasketIcon,
-	ShoppingCartIcon,
 	SparklesIcon,
 	StoreIcon,
 	TagsIcon,
-	TruckIcon,
 	UsersIcon,
 	UsersRoundIcon,
 } from "lucide-react";
+
+import { entityIcon } from "./entity-icons";
 
 export type AdminNavItem = {
 	title: string;
@@ -54,26 +47,30 @@ export const adminNavGroups: AdminNavGroup[] = [
 	{
 		label: "Operación",
 		items: [
-			{ title: "Carritos", href: "/admin/carts", icon: ShoppingCartIcon },
+			{ title: "Carritos", href: "/admin/carts", icon: entityIcon.cart },
 			{
 				title: "Operaciones",
 				href: "/admin/operations",
-				icon: PackageSearchIcon,
+				icon: entityIcon.operation,
 			},
-			{ title: "Lotes", href: "/admin/lots", icon: BoxesIcon },
+			{ title: "Lotes", href: "/admin/lots", icon: entityIcon.lot },
 			{
 				title: "Órdenes de proveedor",
 				href: "/admin/supplier-orders",
-				icon: ClipboardListIcon,
+				icon: entityIcon.supplierOrder,
 			},
-			{ title: "Paquetes", href: "/admin/packages", icon: PackageIcon },
-			{ title: "Envíos", href: "/admin/shipments", icon: TruckIcon },
+			{ title: "Paquetes", href: "/admin/packages", icon: entityIcon.package },
+			{ title: "Envíos", href: "/admin/shipments", icon: entityIcon.shipment },
 			{
 				title: "Órdenes de transporte",
 				href: "/admin/carrier-orders",
-				icon: RouteIcon,
+				icon: entityIcon.carrierOrder,
 			},
-			{ title: "Rollovers", href: "/admin/roll-overs", icon: RotateCcwIcon },
+			{
+				title: "Rollovers",
+				href: "/admin/roll-overs",
+				icon: entityIcon.rollOver,
+			},
 			{ title: "Tracking", href: "/admin/tracking", icon: HistoryIcon },
 			{ title: "Notificaciones", href: "/admin/notifications", icon: MailIcon },
 		],
@@ -84,7 +81,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 			{
 				title: "Pagos",
 				href: "/admin/payments",
-				icon: CreditCardIcon,
+				icon: entityIcon.payment,
 				counter: "declaredTransfers",
 			},
 		],

@@ -1,7 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
+import { type Tone, toneClasses } from "~/components/ui/tone";
 import { cn } from "~/lib/utils";
+
+function tonedAlert(tone: Tone) {
+	const { soft, border, text } = toneClasses[tone];
+	return cn(soft, border, text);
+}
 
 const alertVariants = cva(
 	"group/alert relative grid w-full gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 has-data-[slot=alert-action]:pr-18 *:[svg:not([class*='size-'])]:size-4 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current",
@@ -11,6 +17,9 @@ const alertVariants = cva(
 				default: "bg-card text-card-foreground",
 				destructive:
 					"bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+				success: tonedAlert("success"),
+				warning: tonedAlert("warning"),
+				info: tonedAlert("info"),
 			},
 		},
 		defaultVariants: {
