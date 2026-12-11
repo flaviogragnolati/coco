@@ -23,7 +23,7 @@ import { heroClosingLine } from "~/shared/common/weekly-closing";
 export const metadata: Metadata = {
 	title: "Cómo funciona | CoCo",
 	description:
-		"Cómo funciona una compra en CoCo, desde que armás tu pedido hasta que lo retirás o te lo llevamos.",
+		"Cómo funciona una compra en CoCo, desde que armás tu carrito hasta que lo retirás o te lo llevamos.",
 };
 
 const wrap = "mx-auto w-full max-w-7xl";

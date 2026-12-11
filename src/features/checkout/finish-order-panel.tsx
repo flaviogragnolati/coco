@@ -439,7 +439,7 @@ export function FinishOrderGuestPanel({
 				</Link>
 			</Button>
 			<p className="text-center text-muted-foreground text-xs">
-				Para confirmar te pedimos ingresar con tu cuenta. Tu pedido queda
+				Para confirmar te pedimos ingresar con tu cuenta. Tu carrito queda
 				guardado.
 			</p>
 		</PanelShell>

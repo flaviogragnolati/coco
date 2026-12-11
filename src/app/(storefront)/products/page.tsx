@@ -5,7 +5,7 @@ import { getSession } from "~/server/better-auth/server";
 
 export const metadata: Metadata = {
 	title: "Productos | CoCo",
-	description: "Explorá productos y armá tu pedido de la semana.",
+	description: "Explorá productos y armá tu carrito de la semana.",
 };
 
 /**

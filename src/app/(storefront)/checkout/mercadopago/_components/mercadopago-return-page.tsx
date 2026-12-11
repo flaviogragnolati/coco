@@ -36,7 +36,7 @@ const copyByTone = {
 	failure: {
 		title: "Mercado Pago no aprobó el pago",
 		description:
-			"No se cobró nada. Tu pedido quedó guardado: podés intentar de nuevo o pagar por transferencia desde Tu pedido.",
+			"No se cobró nada. Tu pedido quedó guardado: podés intentar de nuevo o pagar por transferencia desde el carrito.",
 		Icon: AlertCircleIcon,
 		iconClassName: "bg-destructive/10 text-destructive",
 	},
@@ -92,7 +92,7 @@ export function MercadoPagoReturnPage({
 						<Button asChild variant="outline">
 							<Link href="/cart">
 								<ShoppingBagIcon data-icon="inline-start" />
-								Ir a tu pedido
+								Volver al carrito
 							</Link>
 						</Button>
 					) : null}

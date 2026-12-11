@@ -14,7 +14,7 @@ import { api } from "~/trpc/react";
 import { CartPageView } from "./cart-page-view";
 
 const MERGE_BLOCKED_REASON =
-	"Hay productos pendientes de agregar a tu pedido. Esperá a que se resuelva el pago en curso.";
+	"Hay productos pendientes de agregar al carrito. Esperá a que se resuelva el pago en curso.";
 
 export function CartClient({
 	isAuthenticated,

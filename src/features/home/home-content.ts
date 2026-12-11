@@ -41,8 +41,8 @@ export function getHowItWorksSteps(
 	return [
 		{
 			when: `Hasta el ${formatClosingSlot(schedule)}`,
-			title: "Armás tu pedido.",
-			body: `Elegís del catálogo y sumás lo que necesitás. Tenés tiempo hasta el ${formatClosingSlot(schedule)}.`,
+			title: "Armás tu carrito.",
+			body: `Elegís del catálogo y agregás al carrito lo que necesitás. Tenés tiempo hasta el ${formatClosingSlot(schedule)}.`,
 		},
 		{
 			when: capitalize(weekday),

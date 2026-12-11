@@ -113,7 +113,7 @@ function RepeatLineRow({
 }
 
 /**
- * Puts the products of an earlier order back into "Tu pedido" at today's
+ * Puts the products of an earlier order back into the cart at today's
  * prices, then opens it for the customer to review and confirm.
  */
 export function RepeatOrderDialog({
@@ -189,8 +189,8 @@ export function RepeatOrderDialog({
 				<DialogHeader>
 					<DialogTitle>Repetir pedido</DialogTitle>
 					<DialogDescription>
-						Usamos los precios y la disponibilidad de hoy. Lo que elijas se suma
-						a tu pedido.
+						Usamos los precios y la disponibilidad de hoy. Lo que elijas se
+						agrega al carrito.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -238,7 +238,7 @@ export function RepeatOrderDialog({
 							disabled={chosen.length === 0 || repeat.isPending}
 							onClick={() => repeat.mutate({ orderId, productIds: chosen })}
 						>
-							Sumar a mi pedido
+							Agregar al carrito
 						</Button>
 					)}
 				</DialogFooter>

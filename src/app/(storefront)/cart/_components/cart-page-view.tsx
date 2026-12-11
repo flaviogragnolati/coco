@@ -39,7 +39,7 @@ function CartLoadingState() {
 }
 
 /**
- * "Tu pedido": the products, the weekly closing and the "Finalizar" panel on
+ * "Tu carrito": the products, the weekly closing and the "Finalizar" panel on
  * one page — there is no checkout screen (ADR 0015). Server-free on purpose:
  * the tutorial renders it on example data, so the panel and the closing come
  * in as slots.
@@ -91,8 +91,8 @@ export function CartPageView({
 						</Link>
 					</Button>
 				}
-				eyebrow="Tu pedido"
-				title="Tu pedido de la semana"
+				eyebrow="Carrito"
+				title="Tu carrito"
 				tone="storefront"
 			/>
 
@@ -102,9 +102,9 @@ export function CartPageView({
 					<AlertTitle>Productos pendientes de agregar</AlertTitle>
 					<AlertDescription>
 						{mergeBlockedMessage ??
-							"No pudimos sumar estos productos a tu pedido."}{" "}
+							"No pudimos agregar estos productos al carrito."}{" "}
 						Los productos de abajo quedaron guardados en este navegador y
-						todavía no forman parte de tu pedido. Cuando se resuelva el pago en
+						todavía no forman parte de tu carrito. Cuando se resuelva el pago en
 						curso, recargá la página para agregarlos, o descartalos para retomar
 						ese pago.
 					</AlertDescription>
@@ -129,9 +129,9 @@ export function CartPageView({
 						<EmptyMedia variant="icon">
 							<PackageSearchIcon />
 						</EmptyMedia>
-						<EmptyTitle>Tu pedido está vacío</EmptyTitle>
+						<EmptyTitle>Tu carrito está vacío</EmptyTitle>
 						<EmptyDescription>
-							Agregá productos del catálogo para empezar a armar tu pedido.
+							Agregá productos del catálogo para empezar a armar tu carrito.
 						</EmptyDescription>
 					</EmptyHeader>
 					<EmptyContent>

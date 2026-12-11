@@ -5,7 +5,7 @@ test("one added product reads in the singular", () => {
 	expect(
 		describeRepeatOutcome([{ name: "Almendra", outcome: "added" }]),
 	).toEqual({
-		success: "Sumamos 1 producto a tu pedido.",
+		success: "Agregamos 1 producto al carrito.",
 		info: [],
 		warning: [],
 	});
@@ -20,7 +20,7 @@ test("adjusted products count as added and each gets its own notice", () => {
 			{ name: "Miel", outcome: "unavailable" },
 		]),
 	).toEqual({
-		success: "Sumamos 3 productos a tu pedido.",
+		success: "Agregamos 3 productos al carrito.",
 		info: ["Ajustamos la cantidad de Nuez a lo que se puede comprar hoy."],
 		warning: ["Miel ya no está disponible."],
 	});
@@ -35,6 +35,6 @@ test("when nothing could be added only that is said", () => {
 	).toEqual({
 		success: null,
 		info: [],
-		warning: ["No pudimos sumar ninguno de esos productos."],
+		warning: ["No pudimos agregar ninguno de esos productos al carrito."],
 	});
 });

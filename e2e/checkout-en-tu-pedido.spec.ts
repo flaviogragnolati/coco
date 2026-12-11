@@ -7,9 +7,7 @@ import { expect, test } from "@playwright/test";
 test("the old checkout address lands on the order page", async ({ page }) => {
 	await page.goto("/checkout");
 	await expect(page).toHaveURL(/\/cart$/);
-	await expect(
-		page.getByRole("heading", { name: "Tu pedido de la semana" }),
-	).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Tu carrito" })).toBeVisible();
 });
 
 test("a guest sees the closing, the total and how to sign in to finish", async ({
@@ -18,7 +16,7 @@ test("a guest sees the closing, the total and how to sign in to finish", async (
 	await page.goto("/products");
 	await expect(page.locator("main [data-slot='skeleton']")).toHaveCount(0);
 	const add = page
-		.getByRole("button", { name: /^Sumar .+ a tu pedido$/ })
+		.getByRole("button", { name: /^Agregar .+ al carrito$/ })
 		.first();
 	test.skip(
 		(await add.count()) === 0,
@@ -27,9 +25,9 @@ test("a guest sees the closing, the total and how to sign in to finish", async (
 	// The buttons stay disabled until the cart store hydrates.
 	await expect(add).toBeEnabled();
 	await add.click();
-	await expect(page.getByRole("dialog", { name: "Tu pedido" })).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
 	await expect(
-		page.getByRole("link", { name: "Ver pedido completo" }),
+		page.getByRole("link", { name: "Ver carrito completo" }),
 	).toHaveAttribute("href", "/cart");
 
 	await page.goto("/cart");

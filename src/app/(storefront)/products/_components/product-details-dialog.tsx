@@ -103,7 +103,7 @@ export function ProductDetailsDialog({
 								</p>
 							) : (
 								<span className="sr-only">
-									Precio y cantidades para sumar este producto a tu pedido.
+									Precio y cantidades para agregar este producto al carrito.
 								</span>
 							)}
 							{description ? (

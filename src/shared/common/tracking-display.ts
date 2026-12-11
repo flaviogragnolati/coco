@@ -88,11 +88,10 @@ export const trackingEventLabelMap: Record<TrackingEventType, string> = {
 	deliveryPreferenceChanged: "Cambiamos tu entrega",
 };
 
-/** The customer never reads "carrito" or internal stages such as the allocation; admin wording stays in the map above. */
+/** The customer never reads internal stages such as the allocation; admin wording stays in the map above. */
 export const customerTrackingEventLabelMap: Record<TrackingEventType, string> =
 	{
 		...trackingEventLabelMap,
-		addedToCart: "Producto agregado a tu pedido",
 		rolledOverPreAllocation: "Reprogramado",
 		rolledOverPostAllocation: "Reprogramado",
 	};

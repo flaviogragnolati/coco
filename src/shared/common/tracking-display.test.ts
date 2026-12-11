@@ -123,10 +123,10 @@ test("missing, blank or non-string reasons are dropped", () => {
 	).toBeUndefined();
 });
 
-test("customer event labels never say carrito; admin keeps its own", () => {
-	for (const label of Object.values(customerTrackingEventLabelMap)) {
-		expect(label).not.toMatch(/carrito/i);
-	}
+test("customer event labels never call the open cart a pedido; admin keeps its own", () => {
+	expect(customerTrackingEventLabelMap.addedToCart).toBe(
+		"Producto agregado al carrito",
+	);
 	expect(trackingEventLabelMap.addedToCart).toBe(
 		"Producto agregado al carrito",
 	);

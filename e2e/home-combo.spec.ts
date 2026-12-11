@@ -51,10 +51,13 @@ test("a guest picks the people on a combo card and adds every product as its own
 		onePersonTotal ?? "",
 	);
 
-	const add = card.getByRole("button", { name: "Sumar combo", exact: true });
+	const add = card.getByRole("button", {
+		name: "Agregar el combo al carrito",
+		exact: true,
+	});
 	await expect(add).toBeEnabled();
 	await add.click();
-	await expect(page.getByRole("dialog", { name: "Tu pedido" })).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Tu carrito" })).toBeVisible();
 	await expect
 		.poll(() => storedQuantities(page))
 		.toEqual(TWO_PEOPLE_QUANTITIES);

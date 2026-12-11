@@ -4,7 +4,7 @@ import { CartClient } from "~/app/(storefront)/cart/_components/cart-client";
 import { getSession } from "~/server/better-auth/server";
 
 export const metadata: Metadata = {
-	title: "Tu pedido | CoCo",
+	title: "Tu carrito | CoCo",
 	description:
 		"Revisá tus productos, elegí cómo lo recibís y cómo pagás, y confirmá tu pedido.",
 };

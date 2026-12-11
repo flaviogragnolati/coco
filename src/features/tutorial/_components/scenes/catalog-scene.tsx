@@ -69,7 +69,7 @@ export function CatalogScene({
 						Productos disponibles
 					</h1>
 					<p className="text-muted-foreground text-sm/relaxed">
-						Elegí lo que necesitás y sumalo a tu pedido de la semana.
+						Elegí lo que necesitás y agregalo al carrito.
 					</p>
 					<p className="text-muted-foreground text-sm/relaxed">
 						Seleccionamos productos de primera calidad.

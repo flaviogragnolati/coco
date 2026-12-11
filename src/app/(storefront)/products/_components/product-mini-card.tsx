@@ -52,7 +52,7 @@ export function ProductMiniCard({
 					{inCart ? (
 						<Badge variant="success">
 							<CheckIcon data-icon="inline-start" />
-							En tu pedido
+							En el carrito
 						</Badge>
 					) : null}
 				</span>

@@ -4,9 +4,9 @@ import { HomeFeatureCard } from "./home-feature-card";
 
 const bandTextByKind: Record<HomeFeature["kind"], string> = {
 	product:
-		"Sumalo a tu pedido desde acá o seguí mirando los destacados de abajo.",
+		"Agregalo al carrito desde acá o seguí mirando los destacados de abajo.",
 	combo:
-		"Sumá todos sus productos de una vez. Después cambiás lo que quieras en tu pedido.",
+		"Agregá todos sus productos de una vez. Después cambiás lo que quieras en el carrito.",
 };
 
 export function HomeSpotlightBand({

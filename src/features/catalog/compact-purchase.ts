@@ -24,11 +24,11 @@ export function getCompactPurchaseLabels(
 		presentationSize: null,
 	});
 	return {
-		add: `Sumar ${name} a tu pedido`,
-		increment: `Sumar ${step} más de ${name}`,
+		add: `Agregar ${name} al carrito`,
+		increment: `Agregar ${step} más de ${name}`,
 		decrement: `Restar ${step} de ${name}`,
-		remove: `Quitar ${name} de tu pedido`,
-		removed: `Quitaste ${name} de tu pedido`,
+		remove: `Quitar ${name} del carrito`,
+		removed: `Quitaste ${name} del carrito`,
 	};
 }
 
@@ -37,5 +37,5 @@ export function getCartQuantityAnnouncement(
 	unit: CatalogProductUnit,
 	presentation: ProductPresentation,
 ) {
-	return `Tenés ${formatQuantity(quantity, unit, presentation)} en tu pedido`;
+	return `Tenés ${formatQuantity(quantity, unit, presentation)} en el carrito`;
 }

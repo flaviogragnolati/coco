@@ -44,7 +44,7 @@ function enabledButtons(container: HTMLElement | null) {
 }
 
 /**
- * The price and a "Sumar" button that, once the product is in the order, turns
+ * The price and an "Agregar" button that, once the product is in the order, turns
  * into a stepper editing that quantity; at the minimum its "−" is a trash can.
  * Takes the free space above itself so the controls of a row line up.
  */
@@ -77,7 +77,7 @@ export function CompactPurchase({
 		swapFocus.current = false;
 		const enabled = enabledButtons(controlsRef.current);
 		// The "+", or the trash can when the minimum is the only quantity; back
-		// out of the order, the "Sumar" button.
+		// out of the cart, the "Agregar" button.
 		(inCart ? enabled.at(-1) : enabled[0])?.focus();
 	}, [inCart]);
 
@@ -143,7 +143,7 @@ export function CompactPurchase({
 						type="button"
 						variant="highlight"
 					>
-						Sumar
+						Agregar
 					</Button>
 				) : (
 					<QuantityStepper

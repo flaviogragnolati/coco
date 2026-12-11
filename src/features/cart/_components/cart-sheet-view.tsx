@@ -86,7 +86,7 @@ export function CartSheetView({
 			>
 				<SheetHeader>
 					<div className="flex items-center justify-between gap-3 pr-8">
-						<SheetTitle>Tu pedido</SheetTitle>
+						<SheetTitle>Tu carrito</SheetTitle>
 						{hasHydrated && hasItems ? (
 							<Badge variant="secondary">
 								{cart.itemCount} {cart.itemCount === 1 ? "línea" : "líneas"}
@@ -94,7 +94,7 @@ export function CartSheetView({
 						) : null}
 					</div>
 					<SheetDescription>
-						Revisá cantidades y subtotales antes de ver el pedido completo.
+						Revisá cantidades y subtotales antes de ver el carrito completo.
 					</SheetDescription>
 				</SheetHeader>
 
@@ -125,9 +125,9 @@ export function CartSheetView({
 								<EmptyMedia variant="icon">
 									<PackageSearchIcon />
 								</EmptyMedia>
-								<EmptyTitle>Tu pedido está vacío</EmptyTitle>
+								<EmptyTitle>Tu carrito está vacío</EmptyTitle>
 								<EmptyDescription>
-									Agregá productos del catálogo para empezar a armar tu pedido.
+									Agregá productos del catálogo para empezar a armar tu carrito.
 								</EmptyDescription>
 							</EmptyHeader>
 							<EmptyContent>
@@ -200,7 +200,7 @@ export function CartSheetView({
 									onClick={onNavigate}
 									variant="outline"
 								>
-									<Link href="/cart">Ver pedido completo</Link>
+									<Link href="/cart">Ver carrito completo</Link>
 								</Button>
 							</>
 						)}

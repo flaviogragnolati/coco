@@ -92,11 +92,11 @@ describe("FAQ copy", () => {
 		);
 	});
 
-	it("never says carrito", () => {
+	it("never says sumar for adding products", () => {
 		for (const { question, answer } of getFaqItems(DEFAULT_WEEKLY_CLOSING, [
 			pickupPoint,
 		])) {
-			expect(`${question} ${answer}`).not.toMatch(/carrito/i);
+			expect(`${question} ${answer}`).not.toMatch(/\bsum(ar|ás|á|alo)\b/i);
 		}
 	});
 
