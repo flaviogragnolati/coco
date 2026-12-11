@@ -1,9 +1,8 @@
 import {
-	type CommandPresentation,
 	type PresentedAction,
 	paymentActionLabelMap,
 	paymentActionPresentation,
-	presentAction,
+	presentSplit,
 	rollOverActionLabelMap,
 	rollOverActionPresentation,
 } from "~/features/admin/crud/_lib/command-presentation";
@@ -83,12 +82,6 @@ export type BoardRow = {
 	note: string | null;
 };
 
-type ServerAction<TKey extends string> = {
-	action: TKey;
-	enabled: boolean;
-	reason?: string;
-};
-
 function plural(count: number, one: string, many: string) {
 	return `${count} ${count === 1 ? one : many}`;
 }
@@ -102,23 +95,6 @@ export function formatWaiting(since: Date, now: Date) {
 	if (hours < 24) return `hace ${hours} h`;
 
 	return `hace ${plural(Math.floor(hours / 24), "día", "días")}`;
-}
-
-function toActions<TKey extends string>(
-	pending: {
-		nextStep: ServerAction<TKey> | null;
-		others: ServerAction<TKey>[];
-	},
-	labels: Record<TKey, string>,
-	presentations: Record<TKey, CommandPresentation>,
-) {
-	const toAction = (entry: ServerAction<TKey>): BoardAction =>
-		presentAction(entry, labels, presentations);
-
-	return {
-		nextStep: pending.nextStep ? toAction(pending.nextStep) : null,
-		others: pending.others.map(toAction),
-	};
 }
 
 const compact = (facts: Array<string | null | undefined | false>) =>
@@ -142,7 +118,7 @@ export function paymentRow(pending: PaymentPending, now: Date): BoardRow {
 		status: null,
 		waitingLabel: formatWaiting(pending.waitingSince, now),
 		href: entityDetailHref("payment", attempt.id),
-		...toActions(pending, paymentActionLabelMap, paymentActionPresentation),
+		...presentSplit(pending, paymentActionLabelMap, paymentActionPresentation),
 		target: { entity: "payment", attempt },
 		note: null,
 	};
@@ -168,7 +144,11 @@ export function operationRow(
 		status: operationStatusConfig[operation.status],
 		waitingLabel: formatWaiting(pending.waitingSince, now),
 		href: entityDetailHref("operation", operation.id),
-		...toActions(pending, operationActionLabelMap, operationActionPresentation),
+		...presentSplit(
+			pending,
+			operationActionLabelMap,
+			operationActionPresentation,
+		),
 		target: { entity: "operation", id: operation.id },
 		note: note ?? operation.failureReason,
 	};
@@ -193,7 +173,7 @@ export function supplierOrderRow(
 		status: supplierOrderStatusConfig[order.status],
 		waitingLabel: formatWaiting(pending.waitingSince, now),
 		href: entityDetailHref("supplierOrder", order.id),
-		...toActions(
+		...presentSplit(
 			pending,
 			supplierOrderActionLabelMap,
 			supplierOrderActionPresentation,
@@ -224,7 +204,11 @@ export function shipmentRow(
 		status: shipmentStatusConfig[shipment.status],
 		waitingLabel: formatWaiting(pending.waitingSince, now),
 		href: entityDetailHref("shipment", shipment.id),
-		...toActions(pending, shipmentActionLabelMap, shipmentActionPresentation),
+		...presentSplit(
+			pending,
+			shipmentActionLabelMap,
+			shipmentActionPresentation,
+		),
 		target: { entity: "shipment", id: shipment.id },
 		note,
 	};
@@ -255,7 +239,7 @@ export function packageRow(
 		status: packageStatusConfig[pkg.status],
 		waitingLabel: formatWaiting(pending.waitingSince, now),
 		href: entityDetailHref("package", pkg.id),
-		...toActions(pending, packageActionLabelMap, packageActionPresentation),
+		...presentSplit(pending, packageActionLabelMap, packageActionPresentation),
 		target: { entity: "package", id: pkg.id },
 		note,
 	};
@@ -281,7 +265,11 @@ export function rollOverRow(
 		status: rollOverStatusConfig[rollOver.status],
 		waitingLabel: formatWaiting(pending.waitingSince, now),
 		href: entityDetailHref("rollOver", rollOver.id),
-		...toActions(pending, rollOverActionLabelMap, rollOverActionPresentation),
+		...presentSplit(
+			pending,
+			rollOverActionLabelMap,
+			rollOverActionPresentation,
+		),
 		target: { entity: "rollOver", id: rollOver.id, rollOver },
 		note: note ?? rollOver.reason,
 	};

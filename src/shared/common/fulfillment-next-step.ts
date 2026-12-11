@@ -77,3 +77,29 @@ export function splitAvailableActions<TEntity extends NextStepEntity>(
 		others: availableActions.filter((entry) => entry !== nextStep),
 	};
 }
+
+/** The statuses that put a record in the attention block instead of a station. */
+const disruptedStatuses: Record<NextStepEntity, readonly string[]> = {
+	operation: ["failed"],
+	supplierOrder: [],
+	shipment: ["delayed", "failed"],
+	package: ["delayed", "failed"],
+};
+
+/**
+ * The split for a record seen on its own, in a list or in its detail: its
+ * remedy when its status took it off the path, its normal next step otherwise.
+ * The status decides, not reachability: a completed operation can be rerun,
+ * and that is not its next step.
+ */
+export function splitRecordActions<TEntity extends NextStepEntity>(
+	entity: TEntity,
+	record: {
+		status: string;
+		availableActions: AvailableAction<NextStepCommandKeys[TEntity]>[];
+	},
+): SplitActions<NextStepCommandKeys[TEntity]> {
+	return splitAvailableActions(entity, record.availableActions, {
+		remedy: disruptedStatuses[entity].includes(record.status),
+	});
+}

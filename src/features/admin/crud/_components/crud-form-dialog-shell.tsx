@@ -3,13 +3,14 @@
 import type { ReactNode } from "react";
 
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "~/components/ui/dialog";
+	ResponsiveDialog,
+	ResponsiveDialogBody,
+	ResponsiveDialogContent,
+	ResponsiveDialogDescription,
+	ResponsiveDialogFooter,
+	ResponsiveDialogHeader,
+	ResponsiveDialogTitle,
+} from "~/components/ui/responsive-dialog";
 import { cn } from "~/lib/utils";
 
 export function CrudFormDialogShell({
@@ -27,29 +28,27 @@ export function CrudFormDialogShell({
 	description?: string;
 	children: ReactNode;
 	footer: ReactNode;
-	/** Merged onto the default width; the height and scroll classes always win. */
+	/** Merged onto the default width of the desktop dialog. */
 	contentClassName?: string;
 }) {
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent
-				className={cn(
-					"sm:max-w-3xl",
-					contentClassName,
-					"max-h-[calc(100vh-2rem)] overflow-y-auto",
-				)}
-			>
-				<DialogHeader className="pr-10">
-					<DialogTitle className="font-semibold text-lg leading-tight">
+		<ResponsiveDialog onOpenChange={onOpenChange} open={open}>
+			<ResponsiveDialogContent className={cn("sm:max-w-3xl", contentClassName)}>
+				<ResponsiveDialogHeader>
+					<ResponsiveDialogTitle className="font-semibold text-lg leading-tight">
 						{title}
-					</DialogTitle>
+					</ResponsiveDialogTitle>
 					{description ? (
-						<DialogDescription>{description}</DialogDescription>
+						<ResponsiveDialogDescription>
+							{description}
+						</ResponsiveDialogDescription>
 					) : null}
-				</DialogHeader>
-				{children}
-				<DialogFooter className="border-t pt-4">{footer}</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</ResponsiveDialogHeader>
+				<ResponsiveDialogBody className="gap-4">
+					{children}
+				</ResponsiveDialogBody>
+				<ResponsiveDialogFooter>{footer}</ResponsiveDialogFooter>
+			</ResponsiveDialogContent>
+		</ResponsiveDialog>
 	);
 }

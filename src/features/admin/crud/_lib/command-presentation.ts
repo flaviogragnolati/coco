@@ -50,6 +50,25 @@ export function presentAction<TKey extends string>(
 	};
 }
 
+/** Dresses a next-step split with an entity's labels, icons and families. */
+export function presentSplit<TKey extends string>(
+	split: {
+		nextStep: { action: TKey; enabled: boolean; reason?: string } | null;
+		others: { action: TKey; enabled: boolean; reason?: string }[];
+	},
+	labels: Record<TKey, string>,
+	presentations: Record<TKey, CommandPresentation>,
+) {
+	return {
+		nextStep: split.nextStep
+			? presentAction(split.nextStep, labels, presentations)
+			: null,
+		others: split.others.map((entry) =>
+			presentAction(entry, labels, presentations),
+		),
+	};
+}
+
 type ButtonVariant = NonNullable<
 	VariantProps<typeof buttonVariants>["variant"]
 >;

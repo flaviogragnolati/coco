@@ -4,6 +4,7 @@ import {
 	nextStepPriority,
 	remedyPriority,
 	splitAvailableActions,
+	splitRecordActions,
 } from "./fulfillment-next-step";
 import {
 	operationAvailableActions,
@@ -191,5 +192,18 @@ describe("splitAvailableActions", () => {
 				.map((entry) => entry.action)
 				.filter((action) => action !== "receive"),
 		);
+	});
+
+	it("picks the remedy of a record seen alone only when its status is off the path", () => {
+		const next = (status: Parameters<typeof operation>[0]) =>
+			splitRecordActions("operation", {
+				status,
+				availableActions: operation(status),
+			}).nextStep?.action ?? null;
+
+		expect(next("draft")).toBe("execute");
+		expect(next("failed")).toBe("rerun");
+		// Rerunning a completed operation is reachable, but it is not its next step.
+		expect(next("completed")).toBeNull();
 	});
 });
