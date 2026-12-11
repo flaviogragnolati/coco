@@ -27,6 +27,29 @@ export type CommandFamily =
 
 export type CommandPresentation = { icon: LucideIcon; family: CommandFamily };
 
+/** A server-declared action dressed for display: what a button or a menu entry needs. */
+export type PresentedAction<TKey extends string = string> = {
+	key: TKey;
+	label: string;
+	presentation: CommandPresentation;
+	enabled: boolean;
+	reason?: string;
+};
+
+export function presentAction<TKey extends string>(
+	entry: { action: TKey; enabled: boolean; reason?: string },
+	labels: Record<TKey, string>,
+	presentations: Record<TKey, CommandPresentation>,
+): PresentedAction<TKey> {
+	return {
+		key: entry.action,
+		label: labels[entry.action],
+		presentation: presentations[entry.action],
+		enabled: entry.enabled,
+		reason: entry.reason,
+	};
+}
+
 type ButtonVariant = NonNullable<
 	VariantProps<typeof buttonVariants>["variant"]
 >;
